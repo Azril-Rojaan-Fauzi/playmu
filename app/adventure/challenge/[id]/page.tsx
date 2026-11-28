@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { getChallengeArenaData } from "@/actions/challenge-actions";
 import { SpeedQuizRunner } from "@/components/game/SpeedQuizRunner";
+import { AccuracyQuizRunner } from "@/components/game/AccuracyQuizRunner";
 import { ArabesquePattern } from "@/components/decorations/ArabesquePattern";
 
 async function ChallengeArenaContent({
@@ -25,7 +26,38 @@ async function ChallengeArenaContent({
 
   const { activeChallenge, module, siblingChallenges } = res.data;
 
-  // Untuk Step 10: kumpulkan soal bertipe quiz dengan mode siapa_cepat di modul ini (mulai dari soal yang dipilih)
+  const isAccuracyMode =
+    activeChallenge.challenge_type === "quiz" &&
+    activeChallenge.game_mode === "siapa_tepat";
+
+  if (isAccuracyMode) {
+    const accuracyChallenges = siblingChallenges.filter(
+      (c) => c.challenge_type === "quiz" && c.game_mode === "siapa_tepat"
+    );
+    const runnerList =
+      accuracyChallenges.length > 0
+        ? [
+            activeChallenge,
+            ...accuracyChallenges.filter((c) => c.id !== activeChallenge.id),
+          ]
+        : [activeChallenge];
+
+    return (
+      <div className="relative min-h-screen bg-playmu-cream px-4 py-8 text-playmu-navy">
+        <ArabesquePattern className="fixed inset-0 h-full w-full text-playmu-navy opacity-15" />
+        <div className="relative z-10">
+          <AccuracyQuizRunner
+            challenges={runnerList}
+            sessionId={sessionId}
+            moduleTitle={module.title}
+            moduleContent={module.content_body}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  // Default Step 10: Siapa Cepat
   const speedChallenges = siblingChallenges.filter(
     (c) => c.challenge_type === "quiz" && c.game_mode === "siapa_cepat"
   );
