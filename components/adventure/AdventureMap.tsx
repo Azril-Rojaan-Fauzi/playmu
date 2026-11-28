@@ -210,7 +210,7 @@ export function AdventureMap({ data }: AdventureMapProps) {
                   <div className="relative pl-4 space-y-3 before:absolute before:left-[27px] before:top-4 before:bottom-4 before:w-0.5 before:bg-playmu-sky-light">
                     {/* Node Materi */}
                     <Link
-                      href={`/adventure/module/${mod.id}`}
+                      href={`/module/${mod.id}`}
                       className="group relative flex items-center gap-3.5 rounded-xl border border-playmu-sky/40 bg-playmu-sky-light/30 p-3 transition-all hover:border-playmu-navy/40 hover:bg-playmu-sky-light/60"
                     >
                       <div className="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-playmu-navy text-white shadow-sm group-hover:scale-105 transition-transform">
