@@ -1,0 +1,154 @@
+"use server";
+
+import { createClient } from "@/lib/supabase/server";
+import { revalidatePath } from "next/cache";
+import type { GradeLevel } from "@/types/database";
+
+export interface ClassActionResult<T = unknown> {
+  success: boolean;
+  data?: T;
+  error?: string;
+}
+
+function generateRandomAccessCode(length = 6): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // Tanpa karakter ambigu (I, O, 0, 1)
+  let code = "";
+  for (let i = 0; i < length; i++) {
+    code += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return code;
+}
+
+export async function verifyClassAccessCode(accessCode: string): Promise<ClassActionResult> {
+  if (!accessCode || accessCode.trim().length === 0) {
+    return { success: false, error: "Kode akses kelas wajib diisi." };
+  }
+
+  const cleanCode = accessCode.trim().toUpperCase();
+  const supabase = await createClient();
+
+  const { data: classData, error } = await supabase
+    .from("classes")
+    .select("id, name, grade_level, is_active, access_code")
+    .eq("access_code", cleanCode)
+    .eq("is_active", true)
+    .single();
+
+  if (error || !classData) {
+    return {
+      success: false,
+      error: "Kode kelas tidak ditemukan atau sudah tidak aktif.",
+    };
+  }
+
+  return {
+    success: true,
+    data: classData,
+  };
+}
+
+export async function createNewClass(
+  name: string,
+  gradeLevel: GradeLevel
+): Promise<ClassActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: "Akses ditolak. Silakan login sebagai guru." };
+  }
+
+  if (!name || name.trim().length === 0) {
+    return { success: false, error: "Nama kelas wajib diisi." };
+  }
+
+  // Coba buat dengan kode unik acak
+  let accessCode = generateRandomAccessCode();
+  let attempts = 0;
+
+  while (attempts < 5) {
+    const { data: existing } = await supabase
+      .from("classes")
+      .select("id")
+      .eq("access_code", accessCode)
+      .maybeSingle();
+
+    if (!existing) break;
+    accessCode = generateRandomAccessCode();
+    attempts++;
+  }
+
+  const { data, error } = await supabase
+    .from("classes")
+    .insert({
+      teacher_id: user.id,
+      name: name.trim(),
+      grade_level: gradeLevel,
+      access_code: accessCode,
+      is_active: true,
+    })
+    .select()
+    .single();
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  revalidatePath("/teacher/dashboard");
+  return { success: true, data };
+}
+
+export async function getTeacherClasses(): Promise<ClassActionResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { success: false, error: "Guru belum login." };
+  }
+
+  const { data, error } = await supabase
+    .from("classes")
+    .select(`
+      *,
+      student_sessions (count)
+    `)
+    .eq("teacher_id", user.id)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  return { success: true, data };
+}
+
+export async function getClassDetail(classId: string): Promise<ClassActionResult> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("classes")
+    .select(`
+      *,
+      student_sessions (
+        id,
+        student_name,
+        total_points,
+        total_xp,
+        current_level,
+        last_active_at,
+        created_at
+      )
+    `)
+    .eq("id", classId)
+    .single();
+
+  if (error) {
+    return { success: false, error: error.message };
+  }
+
+  return { success: true, data };
+}
