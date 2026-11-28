@@ -1,0 +1,97 @@
+"use client";
+
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/Badge";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { Star, Zap, Wifi, WifiOff } from "lucide-react";
+import { useEffect, useState } from "react";
+
+/* ------------------------------------------------------------------ */
+/*  StudentHeader — Nama, Jenjang, XP, Poin, koneksi                   */
+/* ------------------------------------------------------------------ */
+
+export interface StudentHeaderProps {
+  studentName: string;
+  gradeLevel: string;
+  totalXp: number;
+  totalPoints: number;
+  currentLevel: number;
+  className?: string;
+}
+
+/** XP needed per level */
+const XP_PER_LEVEL = 100;
+
+export function StudentHeader({
+  studentName,
+  gradeLevel,
+  totalXp,
+  totalPoints,
+  currentLevel,
+  className,
+}: StudentHeaderProps) {
+  const [online, setOnline] = useState(true);
+
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    update();
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+
+  const xpInCurrentLevel = totalXp % XP_PER_LEVEL;
+
+  return (
+    <header
+      className={cn(
+        "sticky top-0 z-40 flex items-center gap-3 bg-white/80 backdrop-blur-md px-4 py-2.5 shadow-sm border-b border-playmu-sky-light/50",
+        className,
+      )}
+    >
+      {/* name + grade */}
+      <div className="flex flex-col min-w-0 mr-auto">
+        <span className="truncate text-sm font-bold text-playmu-navy leading-tight">
+          {studentName}
+        </span>
+        <Badge variant="sky" className="mt-0.5 w-fit text-[10px]">
+          Kelas {gradeLevel}
+        </Badge>
+      </div>
+
+      {/* XP bar + level */}
+      <div className="hidden sm:flex flex-col items-end gap-0.5 min-w-[120px]">
+        <span className="text-[10px] font-semibold text-playmu-navy/60">
+          Lv.{currentLevel} — {xpInCurrentLevel}/{XP_PER_LEVEL} XP
+        </span>
+        <ProgressBar value={xpInCurrentLevel} max={XP_PER_LEVEL} size="sm" className="w-full" />
+      </div>
+
+      {/* XP (mobile) */}
+      <div className="flex sm:hidden items-center gap-1 text-xs font-semibold text-playmu-sage-dark">
+        <Zap className="h-3.5 w-3.5" />
+        {totalXp}
+      </div>
+
+      {/* Points */}
+      <div className="flex items-center gap-1 text-xs font-semibold text-playmu-gold-dark">
+        <Star className="h-3.5 w-3.5" />
+        {totalPoints}
+      </div>
+
+      {/* Online indicator */}
+      <div
+        className={cn(
+          "flex items-center gap-1 text-[10px] font-medium",
+          online ? "text-emerald-500" : "text-red-400",
+        )}
+        title={online ? "Terhubung" : "Tidak terhubung"}
+      >
+        {online ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
+      </div>
+    </header>
+  );
+}
