@@ -1,107 +1,55 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { createClient } from '@supabase/supabase-js';
 import { Suspense } from 'react';
-import BadgeGallery from '@/components/badges/BadgeGallery';
-import TeacherNoteCard from '@/components/badges/TeacherNoteCard';
-import ConfettiOverlay from '@/components/ConfettiOverlay';
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { createClient } from '@/lib/supabase/server';
+import AchievementContent from '@/components/achievement/AchievementContent';
 
 /**
- * Server action: fetch achievement data for a session.
+ * Server-side data fetch for a student session's achievement data.
  */
-export async function getAchievementData(sessionId: string) {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL as string;
-  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY as string;
-  const supabase = createClient(supabaseUrl, supabaseAnonKey);
+async function getAchievementData(sessionId: string) {
+  const supabase = await createClient();
 
   const [{ data: session }, { data: badges }, { data: note }] = await Promise.all([
     supabase
       .from('student_sessions')
-      .select('total_points, xp_gained, level, completed_at, accuracy')
+      .select('student_name, total_points, total_xp, current_level, last_active_at')
       .eq('id', sessionId)
       .single(),
     supabase
       .from('student_badges')
-      .select('badge_name, badge_icon, description')
-      .eq('session_id', sessionId),
+      .select('id, badge_key, unlocked_at')
+      .eq('student_session_id', sessionId),
     supabase
-      .from('teacher_notes')
-      .select('content')
-      .eq('session_id', sessionId)
-      .single(),
+      .from('student_submissions')
+      .select('is_correct')
+      .eq('student_session_id', sessionId),
   ]);
 
-  return { session, badges, note };
+  // Calculate accuracy from submissions
+  const totalSubs = note?.length ?? 0;
+  const correctSubs = note?.filter((s) => s.is_correct).length ?? 0;
+  const accuracy = totalSubs > 0 ? Math.round((correctSubs / totalSubs) * 100) : 0;
+
+  return {
+    session: session
+      ? {
+          student_name: session.student_name,
+          total_points: session.total_points,
+          total_xp: session.total_xp,
+          current_level: session.current_level,
+          last_active_at: session.last_active_at,
+          accuracy,
+        }
+      : null,
+    badges: badges ?? [],
+  };
 }
 
 /**
- * Client component rendering the achievement UI.
+ * Server Component page — validates cookie, fetches data, renders client UI.
  */
-function AchievementContent({ data }: { data: { session: any; badges: any[]; note?: { content: string } } }) {
-  const router = useRouter();
-  const [confettiDims, setConfettiDims] = useState<{ width: number; height: number }>({ width: 0, height: 0 });
-
-  // Trigger confetti once on mount
-  useEffect(() => {
-    setConfettiDims({ width: window.innerWidth, height: window.innerHeight });
-  }, []);
-
-  const { session, badges, note } = data;
-
-  return (
-    <div className="relative min-h-screen bg-playmu-cream p-6 text-playmu-navy">
-      <ConfettiOverlay width={confettiDims.width} height={confettiDims.height} />
-      <h1 className="text-3xl font-bold text-center mb-6">Selamat! 🎉</h1>
-
-      <section className="mb-8">
-        <h2 className="text-xl font-semibold mb-2">Ringkasan Hasil Belajar</h2>
-        <ul className="list-disc list-inside space-y-1">
-          <li>Total Poin: {session.total_points}</li>
-          <li>XP yang Diperoleh: {session.xp_gained}</li>
-          <li>Level Sekarang: {session.level}</li>
-          <li>Waktu Penyelesaian: {new Date(session.completed_at).toLocaleString()}</li>
-          <li>Akurasi Jawaban: {session.accuracy}%</li>
-        </ul>
-      </section>
-
-      {badges && badges.length > 0 && (
-        <section className="mb-8">
-          <h2 className="text-xl font-semibold mb-2">Lencana yang Dibuka</h2>
-          <BadgeGallery badges={badges} />
-        </section>
-      )}
-
-      {note?.content && (
-        <section className="mb-8">
-          <h2 className="text-xl font-semibold mb-2">Catatan dari Guru</h2>
-          <TeacherNoteCard content={note.content} />
-        </section>
-      )}
-
-      <div className="flex space-x-4 justify-center mt-6">
-        <button
-          className="px-4 py-2 bg-playmu-sky text-white rounded hover:bg-playmu-sky-dark"
-          onClick={() => router.push('/adventure')}
-        >
-          Kembali ke Peta Petualangan
-        </button>
-        <button
-          className="px-4 py-2 bg-playmu-gold text-white rounded hover:bg-playmu-gold-dark"
-          onClick={() => router.push('/')}
-        >
-          Selesaikan Sesi
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Page component – validates session cookie, fetches data server‑side, and renders UI.
- */
-export default async function AchievementPage({
+async function AchievementPageContent({
   params,
 }: {
   params: Promise<{ sessionId: string }>;
@@ -110,16 +58,32 @@ export default async function AchievementPage({
   const cookieStore = await cookies();
   const storedSession = cookieStore.get('playmu_session_id')?.value;
 
-  // Guard: user must access their own session
   if (!storedSession || storedSession !== sessionId) {
     redirect('/join');
   }
 
   const data = await getAchievementData(sessionId);
 
+  return <AchievementContent data={data} />;
+}
+
+export default function AchievementPage({
+  params,
+}: {
+  params: Promise<{ sessionId: string }>;
+}) {
   return (
-    <Suspense fallback={<p className="text-center">Memuat pencapaian...</p>}>
-      <AchievementContent data={data} />
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-playmu-cream text-playmu-navy">
+          <div className="text-center space-y-3">
+            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-playmu-sky border-t-playmu-navy" />
+            <p className="text-sm font-bold">Memuat pencapaian...</p>
+          </div>
+        </div>
+      }
+    >
+      <AchievementPageContent params={params} />
     </Suspense>
   );
 }

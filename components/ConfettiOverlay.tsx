@@ -1,42 +1,36 @@
-import { useEffect } from 'react';
-import confetti from 'canvas-confetti';
+"use client";
 
-/**
- * Simple confetti overlay that fires once when the component mounts.
- * Width & height are passed in from the parent to match the viewport.
- */
-export default function ConfettiOverlay({
-  width,
-  height,
-}: {
-  width: number;
-  height: number;
-}) {
+import { useEffect } from "react";
+import confetti from "canvas-confetti";
+
+/* ------------------------------------------------------------------ */
+/*  ConfettiOverlay — fires a burst of confetti on mount               */
+/* ------------------------------------------------------------------ */
+
+export default function ConfettiOverlay() {
   useEffect(() => {
-    const end = Date.now() + 3000; // 3 seconds of confetti
-    const interval = setInterval(() => {
+    const end = Date.now() + 2500;
+
+    const frame = () => {
       const timeLeft = end - Date.now();
+      if (timeLeft <= 0) return;
 
-      if (timeLeft <= 0) {
-        clearInterval(interval);
-        return;
-      }
-
-      const particleCount = 100 * (timeLeft / 3000);
-      // random direction
       confetti({
-        particleCount,
-        spread: 70,
-        origin: { x: Math.random(), y: Math.random() - 0.2 },
+        particleCount: Math.max(20, Math.floor(80 * (timeLeft / 2500))),
+        spread: 80,
+        origin: { x: Math.random(), y: Math.random() * 0.4 },
         startVelocity: 30,
-        ticks: 200,
-        width,
-        height,
+        ticks: 180,
+        colors: ["#E5C477", "#A9D6E5", "#28445A", "#A8BDA0", "#FFF7E8"],
       });
-    }, 250);
-    // cleanup on unmount
-    return () => clearInterval(interval);
-  }, [width, height]);
 
-  return null; // no visual DOM, confetti draws on canvas
+      requestAnimationFrame(frame);
+    };
+
+    // Stagger start
+    const timer = setTimeout(frame, 200);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return null;
 }
