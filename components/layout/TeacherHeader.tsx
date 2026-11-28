@@ -6,14 +6,14 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import {
   LayoutDashboard,
-  Users,
+  BookOpen,
   LogOut,
   Menu,
   X,
 } from "lucide-react";
 
 /* ------------------------------------------------------------------ */
-/*  TeacherHeader — Navigation: dashboard, kelola kelas, logout        */
+/*  TeacherHeader — Navigation: dashboard, kelola konten/soal, logout */
 /* ------------------------------------------------------------------ */
 
 export interface TeacherHeaderProps {
@@ -23,8 +23,8 @@ export interface TeacherHeaderProps {
 }
 
 const navLinks = [
-  { href: "/teacher", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/teacher/classes", label: "Kelola Kelas", icon: Users },
+  { href: "/teacher/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/teacher/cms", label: "Kelola Konten & Soal", icon: BookOpen },
 ] as const;
 
 export function TeacherHeader({
