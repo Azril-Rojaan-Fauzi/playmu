@@ -1,0 +1,20 @@
+PROMPT STEP 6: LANDING PAGE & HERO SECTION "TWO GATES"
+
+Tujuan:
+Membangun halaman utama (Landing Page) yang memikat, memperkenalkan PlayMU, memvisualisasikan tema petualangan dua gerbang, dan mengarahkan pengguna ke pintu masuk siswa atau guru.
+
+Instruksi Pengerjaan:
+1. Implementasikan halaman utama di `app/page.tsx`:
+   - Hero Section: Logo PlayMU, slogan *"Two Gates. One Adventure. Endless Learning."*, dan ilustrasi dua gerbang megah (Al-Islam & Kemuhammadiyahan).
+   - Sambutan Karakter Maskot: Maskot berpakaian sopan yang menyapa pengunjung dengan hangat.
+   - Tombol Aksi Utama (Call to Action):
+     * Tombol besar *"Mulai Petualangan"* (mengarahkan siswa langsung ke `/join`).
+     * Tombol sekunder *"Portal Guru"* (mengarahkan ke `/teacher/login`).
+2. Bagian Penjelas Singkat (Features Highlights):
+   - Ringkasan fitur: Peta Petualangan, Tantangan Edukatif, Peti Misteri, dan Apresiasi Prestasi.
+3. Footer bernuansa Islami edukatif dengan pesan nilai kebaikan.
+4. Pastikan tata letak sepenuhnya responsif pada resolusi layar mobile (smartphone), tablet, dan desktop.
+
+Kriteria Selesai:
+- Halaman utama tampil elegan, ramah anak, dan mencerminkan tema Islamic Adventure.
+- Navigasi tombol CTA berfungsi mulus menuju rute tujuan.

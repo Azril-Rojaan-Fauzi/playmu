@@ -1,0 +1,24 @@
+PROMPT STEP 4: KONEKSI SUPABASE, SERVER ACTIONS, DAN GENERASI TYPES
+
+Tujuan:
+Membangun lapisan integrasi backend Supabase ke Next.js menggunakan App Router, Server Actions, dan TypeScript types yang aman (*type-safe*).
+
+Instruksi Pengerjaan:
+1. Siapkan environment variables di `.env.local` dan buat `.env.example`:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY` (opsional untuk operasi admin)
+2. Buat konfigurasi Supabase client:
+   - `lib/supabase/client.ts` (Browser Client untuk Client Components)
+   - `lib/supabase/server.ts` (Server Client dengan cookies untuk Server Components & Actions)
+3. Buat definisi tipe TypeScript di `types/database.ts` yang memetakan seluruh tabel:
+   - `Teacher`, `ClassRoom`, `StudentSession`, `LearningModule`, `Challenge`, `Submission`, `Badge`.
+4. Buat Server Actions inti di `actions/`:
+   - `actions/auth-actions.ts`: Login, register, logout guru.
+   - `actions/class-actions.ts`: Verifikasi kode akses kelas, generate kode kelas baru, get class detail.
+   - `actions/student-actions.ts`: Create/resume student session, submit quiz answer, unlock badge.
+
+Kriteria Selesai:
+- Client dan Server Supabase dapat diinisialisasi tanpa error.
+- Tipe data TypeScript 100% konsisten dengan skema database di Step 2.
+- Server Actions berjalan aman dan menangani error secara terstruktur.

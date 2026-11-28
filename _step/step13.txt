@@ -1,0 +1,27 @@
+PROMPT STEP 13: LAYAR PENCAPAIAN SISWA, APRESIASI GURU, & REGULASI "NO LEADERBOARD"
+
+Tujuan:
+Membangun halaman akhir pencapaian belajar siswa (`/achievement/[sessionId]`) yang mengedepankan apresiasi intrinsik, menampilkan perolehan skor pribadi, animasi lencana, dan kartu pesan motivasi kustom guru (tanpa leaderboard publik).
+
+Instruksi Pengerjaan:
+1. Buat halaman pencapaian di `app/achievement/[sessionId]/page.tsx`:
+   - Jalankan efek semburan konfeti menggunakan library `canvas-confetti`.
+   - Ringkasan Hasil Belajar Pribadi:
+     * Total Poin yang didapatkan pada sesi ini.
+     * Pertambahan XP dan indikator kenaikan Level siswa.
+     * Waktu penyelesaian dan akurasi jawaban.
+2. Tampilan Lencana yang Berhasil Dibuka (*Badges Showcase*):
+   - Tampilkan kartu lencana emas (misal: *Knowledge Explorer*, *PlayMU Champion*) dengan deskripsi capaiannya.
+3. **Kartu Motivasi & Apresiasi Khusus Guru (Core Feature PRD):**
+   - Komponen kartu eksklusif berbingkai emas dengan ornamen lentera Islami.
+   - Menampilkan kutipan apresiasi yang ditulis atau dipilih langsung oleh guru kelasnya (misal: *"Alhamdulillah, ananda [Nama] telah berjuang gigih! Teruslah memancarkan kebaikan!"*).
+4. **PENEGASAN REGULASI UX:**
+   - **JANGAN BUATKAN LEADERBOARD PUBLIK / PERINGKAT KELAS**. Sistem hanya berfokus pada perkembangan pribadi siswa agar tidak memicu stres komparatif.
+5. Tombol Aksi Akhir:
+   - *"Kembali ke Peta Petualangan"* untuk memilih misi berikutnya.
+   - *"Selesaikan Sesi"* (kembali ke beranda).
+
+Kriteria Selesai:
+- Layar pencapaian memberi rasa bangga dan dorongan motivasi kuat kepada siswa.
+- Pesan apresiasi guru tampil personal dan elegan.
+- Tidak ada leaderboard peringkat umum antar-siswa.

@@ -1,0 +1,21 @@
+PROMPT STEP 7: AKSES SISWA CERDAS (QR SCANNER, AUTO-RESUME) & LOGIN GURU
+
+Tujuan:
+Membangun pintu masuk (*Access Gate*) yang memfasilitasi onboarding siswa secepat kilat (bebas hambatan) serta halaman login kredensial aman bagi guru.
+
+Instruksi Pengerjaan:
+1. Buat halaman `/join` (`app/join/page.tsx` atau `app/join/[code]/page.tsx`):
+   - Deteksi rute parameter: jika dibuka lewat `playmu.id/c/[code]`, kode kelas langsung terisi otomatis.
+   - Fitur **Auto-Resume**: Cek sesi sebelumnya di `localStorage`. Jika ada, munculkan tombol ramah: *"Lanjutkan petualangan sebagai [Nama Siswa]?"*.
+   - Form Masuk Baru: Input Nama Siswa dan 6 Digit Kode Akses Kelas.
+   - Tombol **"Scan QR Code"**: Membuka modal pemindai kamera (menggunakan library `html5-qrcode`) untuk memindai QR Code kelas dari proyektor guru.
+   - Validasi: Panggil Server Action untuk memeriksa keaktifan kelas. Jika valid, buat `student_session` dan simpan token di `localStorage` & cookies, lalu redirect ke `/adventure`.
+2. Buat halaman `/teacher/login` (`app/teacher/login/page.tsx`):
+   - Form autentikasi email & password guru via Supabase Auth.
+   - Tautan pendaftaran guru baru jika belum memiliki akun.
+   - Redirect otomatis ke `/teacher/dashboard` setelah autentikasi sukses.
+
+Kriteria Selesai:
+- Siswa dapat masuk lewat input kode, scan QR kamera, atau tombol resume sesi.
+- Waktu onboarding siswa terbukti < 30 detik tanpa registrasi password rumit.
+- Guru dapat login dan logout dengan aman.

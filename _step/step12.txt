@@ -1,0 +1,20 @@
+PROMPT STEP 12: MEKANISME KHUSUS: MYSTERY CHEST & CASE CARD
+
+Tujuan:
+Membangun dua jenis tantangan gamifikasi khusus di luar kuis standar: Peti Misteri (*Mystery Chest*) untuk kejutan hadiah edukatif dan Kartu Kasus (*Case Card*) untuk refleksi akhlak dan nalar kritis.
+
+Instruksi Pengerjaan:
+1. Komponen **Mystery Chest** (`components/game/MysteryChestModal.tsx`):
+   - Visual peti harta karun tertutup di tengah layar dengan getaran halus (*sparkle animation*).
+   - Saat diklik: Peti terbuka dengan animasi CSS/Framer Motion, mengeluarkan efek cahaya emas dan partikel berkilau.
+   - Isi Peti Misteri: Soal kuis rahasia berhadiah poin ganda, fragmen kisah teladan KH Ahmad Dahlan, atau item lencana langka.
+2. Komponen **Case Card (Kartu Kasus Reflektif)** (`components/game/CaseCardModal.tsx`):
+   - Menampilkan skenario naratif dunia nyata anak SMP (misal: dilema menolong teman yang curang, toleransi di lingkungan rumah, atau adab media sosial).
+   - Dialog pilihan keputusan berbasis etika dan akhlak Islam.
+   - Umpan Balik Kualitatif: Menjelaskan dampak dari keputusan yang diambil berdasarkan perspektif nilai PAI/Kemuhammadiyahan.
+   - Penganugerahan lencana otomatis: Lencana *"Critical Thinker"* atau *"Islamic Character"*.
+
+Kriteria Selesai:
+- Animasi pembukaan peti berjalan mulus dan memuaskan (*satisfying feel*).
+- Case Card menghadirkan narasi reflektif yang merangsang empati dan pemikiran kritis siswa.
+- Lencana khusus berhasil ditambahkan ke profil siswa.

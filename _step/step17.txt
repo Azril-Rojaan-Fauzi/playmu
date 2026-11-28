@@ -1,0 +1,22 @@
+PROMPT STEP 17: REKAPITULASI NILAI GURU & EKSPOR 1-KLIK (EXCEL / CSV)
+
+Tujuan:
+Membangun modul pelaporan hasil evaluasi belajar siswa yang komprehensif, dilengkapi tabel rekapitulasi nilai, analisis butir soal, dan fitur ekspor data satu klik ke format Excel/CSV untuk mempermudah pengisian buku nilai dan rapor guru.
+
+Instruksi Pengerjaan:
+1. Buat halaman rekapitulasi di `app/teacher/class/[id]/reports/page.tsx`:
+   - Tabel Data Hasil Siswa:
+     * Kolom: Nomor, Nama Siswa, Jenjang, Total Poin, Akumulasi XP, Jumlah Percobaan (*Total Attempts*), Waktu Penyelesaian, dan Status Kelulusan Misi.
+   - Filter & Pencarian:
+     * Filter berdasarkan Gerbang (Al-Islam / Kemuhammadiyahan / Semua).
+     * Fitur pencarian cepat berdasarkan nama siswa.
+2. Analisis Butir Soal Sederhana (*Item Analysis*):
+   - Ringkasan soal mana yang paling banyak dijawab salah oleh siswa dalam satu kelas (membantu guru menentukan materi yang perlu diremedialkan bersama).
+3. **Fitur Ekspor 1-Klik ke CSV / Excel:**
+   - Tombol *"Unduh Laporan Nilai (CSV/Excel)"*.
+   - Format file yang diunduh rapi, mencantumkan identitas nama sekolah, nama kelas, tanggal pelaksanaan, dan nilai siap olah.
+   - Menggunakan helper konversi data client-side (bebas beban server).
+
+Kriteria Selesai:
+- Tabel rekapitulasi menyajikan data nilai secara akurat dan mudah dibaca.
+- File CSV/Excel berhasil diunduh dan dapat langsung dibuka di Microsoft Excel atau Google Sheets tanpa karakter rusak (*encoding UTF-8 with BOM*).

@@ -1,0 +1,25 @@
+PROMPT STEP 8: STUDENT DASHBOARD & PETA PETUALANGAN "TWO GATES"
+
+Tujuan:
+Membangun antarmuka utama petualangan siswa (`/adventure`) yang menampilkan Main Adventure Map dengan navigasi interaktif dua gerbang (Al-Islam & Kemuhammadiyahan) dan seleksi jenjang kelas (VII, VIII, IX).
+
+Instruksi Pengerjaan:
+1. Buat halaman peta petualangan di `app/adventure/page.tsx`:
+   - Header Petualang: Menampilkan nama siswa, avatar karakter, total XP, koin poin, dan progress bar keseluruhan.
+   - Seleksi Jenjang: Otomatis memilih jenjang kelas sesuai kelas siswa, dengan opsi melihat peta jenjang lain (jika diizinkan guru).
+2. Bangun komponen Peta Interaktif `components/adventure/AdventureMap.tsx`:
+   - Visualisasi dua gerbang utama:
+     * **Gerbang 1: Al-Islam** (nuansa kubah masjid, lentera, dan bintang).
+     * **Gerbang 2: Kemuhammadiyahan** (nuansa lambang surya bersinar, buku pencerahan, dan arsitektur sekolah).
+   - Di dalam masing-masing gerbang, tampilkan jalur titik misi/node (*stepping stones*):
+     * Node Materi (ikon buku terbuka).
+     * Node Kuis (ikon pedang petualang/bintang).
+     * Node Mystery Chest (ikon peti harta karun tertutup/terbuka).
+     * Node Case Card (ikon gulungan kasus).
+   - Status Node: Terkunci (abu-abu/gembok), Terbuka (berkilau/aktif), dan Selesai (centang hijau sage/bintang emas).
+3. Tambahkan fitur **"Smart Guided Path"**: Tombol melayang *"Lanjut Misi Berikutnya"* yang langsung mengarahkan kamera/fokus ke misi aktif yang belum diselesaikan.
+
+Kriteria Selesai:
+- Peta petualangan responsif dan interaktif di HP maupun desktop.
+- Status progres siswa tercermin akurat pada node peta.
+- Klik pada node mengarahkan siswa ke modul materi atau arena tantangan.

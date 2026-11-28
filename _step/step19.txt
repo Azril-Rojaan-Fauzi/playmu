@@ -1,0 +1,20 @@
+PROMPT STEP 19: END-TO-END INTEGRATION TESTING & RESILIENT CACHING
+
+Tujuan:
+Melakukan pengujian integrasi menyeluruh dari awal hingga akhir (*End-to-End Flow*) untuk skenario siswa dan skenario guru, serta memastikan ketahanan sistem terhadap koneksi internet yang tidak stabil (*offline-resilience*).
+
+Instruksi Pengerjaan:
+1. Pengujian Skenario Siswa Lengkap:
+   - Siswa membuka web -> Scan QR / Input kode kelas -> Masuk -> Lihat Peta Petualangan -> Buka materi modul -> Selesaikan kuis mode Siapa Cepat & Siapa Tepat -> Buka Mystery Chest -> Terima lencana & lihat pesan motivasi guru.
+   - Uji verifikasi: Skor tersimpan, XP bertambah, badge tercatat, dan tidak ada leaderboard publik yang bocor.
+2. Pengujian Skenario Guru Lengkap:
+   - Guru login -> Buat kelas baru -> Proyeksikan QR Code kelas -> Cek live classroom radar saat siswa mengerjakan -> Periksa hasil nilai di rekapitulasi -> Ekspor file CSV.
+3. Pengujian Ketahanan Jaringan (*Offline/Low-Network Resilience*):
+   - Simulasikan kondisi koneksi lambat (*slow 3G*) di Developer Tools:
+     * Pastikan materi yang sudah dibuka tetap terbaca.
+     * Pastikan jawaban kuis tersimpan di state lokal dan melakukan retry sync ke Supabase saat koneksi kembali pulih tanpa menyebabkan error aplikasi.
+4. Buat skrip uji atau panduan checklist pengujian manual di `tests/e2e-checklist.md`.
+
+Kriteria Selesai:
+- Seluruh alur utama berjalan mulus tanpa error konsol browser.
+- Data tidak hilang meskipun terjadi gangguan jaringan singkat di tengah kuis.

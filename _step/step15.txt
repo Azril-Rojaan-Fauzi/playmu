@@ -1,0 +1,25 @@
+PROMPT STEP 15: TEACHER CMS - MANAJEMEN MODUL, BANK SOAL, & PRESET APRESIASI
+
+Tujuan:
+Membangun Content Management System (CMS) mandiri di dashboard guru untuk mengelola materi, membuat/mengedit soal kuis, memilih mode permainan (Siapa Cepat vs Tepat), dan menyetel kata apresiasi tanpa menyentuh kode program.
+
+Instruksi Pengerjaan:
+1. Buat antarmuka CMS Guru di `app/teacher/cms/page.tsx` atau tab konten di dashboard:
+   - Navigasi berdasarkan Gerbang (Al-Islam vs Kemuhammadiyahan) dan Jenjang (VII, VIII, IX).
+2. Fitur "Gunakan Template Kurikulum Bawaan":
+   - Tombol 1-klik untuk menduplikasi materi dan soal standar PAI & ISMUBA langsung ke kelas guru yang bersangkutan.
+3. Form Pembuatan/Edit Modul Materi:
+   - Input judul, deskripsi ringkas, urutan tampil (`order_index`), isi materi (editor teks/markdown), dan URL media (gambar ilustrasi atau video embed).
+4. Form Pembuatan/Edit Soal Tantangan:
+   - Tipe Tantangan: Kuis Pilihan Ganda / Mystery Chest / Case Card.
+   - **Toggle Mode Permainan:** Radio button `[Siapa Cepat]` vs `[Siapa Tepat]`.
+   - Input teks pertanyaan dan 4 opsi pilihan jawaban (tandai jawaban yang benar).
+   - Input **Petunjuk Hikmah (`hint_text`)** untuk panduan siswa saat salah di mode Siapa Tepat.
+   - Bobot Poin dan XP.
+5. **Pustaka & Pengaturan Pesan Apresiasi (Appreciation Presets):**
+   - Kolom teks apresiasi kustom guru.
+   - Pilihan preset mutiara kata cepat (misal tombol: "Pesan Ketekunan", "Pesan KH Ahmad Dahlan", "Pesan Akhlak Karimah") yang otomatis mengisi kolom teks.
+
+Kriteria Selesai:
+- Guru dapat menambah, mengedit, dan menghapus soal serta materi secara mandiri.
+- Perubahan materi dan mode kuis langsung tersimpan di Supabase dan berlaku seketika pada siswa.

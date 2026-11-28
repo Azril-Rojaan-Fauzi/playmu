@@ -1,0 +1,24 @@
+PROMPT STEP 14: TEACHER DASHBOARD - MANAJEMEN KELAS & MODE PROYEKTOR QR CODE
+
+Tujuan:
+Membangun dashboard utama guru untuk mengelola kelas, menghasilkan kode akses unik 6-digit, dan menyediakan Mode Proyektor QR Code satu klik untuk dibagikan ke siswa di kelas.
+
+Instruksi Pengerjaan:
+1. Buat halaman dasbor guru di `app/teacher/dashboard/page.tsx`:
+   - Ringkasan Statistik: Total kelas aktif, total peserta didik terdaftar, dan tingkat penyelesaian rata-rata.
+   - Daftar Kartu Kelas: Nama kelas (misal: "Kelas VII-A SMP Muh 1"), jenjang (VII/VIII/IX), kode akses (misal: "MUH7A1"), dan tombol status aktif/non-aktif.
+2. Fitur "Buat Kelas Baru" (Modal/Form):
+   - Input nama kelas dan pilihan jenjang (VII, VIII, IX).
+   - Generator otomatis kode alfanumerik 6-karakter acak yang mudah dibaca (tanpa karakter membingungkan seperti O vs 0).
+3. **Mode Proyektor QR Code Layar Penuh (Projector Mode):**
+   - Tombol *"Tampilkan QR Kelas"* di setiap kartu kelas.
+   - Membuka tampilan modal layar penuh (*fullscreen clean UI*) yang memuat:
+     * QR Code besar berbasis SVG menggunakan `qrcode.react` (mengarah ke link `https://playmu.id/join/[KODE]`).
+     * Teks besar kode 6-digit di bawah QR Code untuk siswa yang mengetik manual.
+     * Nama kelas dan panduan 2 langkah mudah untuk siswa.
+4. Tampilan Detail Kelas (`app/teacher/class/[id]/page.tsx`):
+   - Melihat daftar nama siswa yang telah bergabung, poin yang diraih, dan status pengerjaannya.
+
+Kriteria Selesai:
+- Guru dapat membuat kelas baru dalam 3 kali klik.
+- QR Code kelas dapat diproyeksikan tajam di layar proyektor ruang kelas dan sukses di-scan oleh smartphone.

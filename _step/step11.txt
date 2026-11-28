@@ -1,0 +1,23 @@
+PROMPT STEP 11: GAME ENGINE - MODE "SIAPA TEPAT" & ADAPTIVE ANTI-STUCK SYSTEM
+
+Tujuan:
+Mengembangkan mesin permainan kuis kustom untuk mode "Siapa Tepat" berbasis mastery learning, di mana siswa tertahan sampai menjawab benar, namun dilengkapi sistem bantuan adaptif agar tidak frustrasi (*anti-stuck*).
+
+Instruksi Pengerjaan:
+1. Buat komponen mesin kuis di `components/game/AccuracyQuizRunner.tsx`:
+   - Mengambil soal kuis dengan mode `siapa_tepat`.
+2. Aturan "Siapa Tepat" Sesuai PRD:
+   - Jika siswa menjawab SALAH: **Siswa tidak bisa lanjut ke soal berikutnya**. Gembok soal tetap terkunci dan opsi jawaban diacak kembali atau di-reset untuk dijawab ulang.
+3. Implementasikan **Adaptive Anti-Stuck System**:
+   - Hitung `attempt_count` per soal secara lokal:
+     * **Percobaan 1 Salah:** Animasi goyang lembut pada kartu soal, umpan balik ramah: *"Jawabanmu belum tepat. Ayo baca soalnya lebih cermat!"*.
+     * **Percobaan 2 Salah:** Maskot pembawa lentera muncul dengan balon dialog membawakan **"Petunjuk Hikmah" (`hint_text`)** dan tombol *"Buka Rangkuman Materi"* (pop-up mini).
+     * **Percobaan 3+ Salah:** Muncul tombol bantuan *"Bantuan Petualang"* yang mengeliminasi 1 opsi jawaban yang salah.
+4. Jika siswa menjawab BENAR:
+   - Animasi gembok terbuka dengan gemerlap emas (*unlock sound & visual*), siswa mendapat poin penuh, dan bar kemajuan bergerak maju ke soal berikutnya.
+5. Catat total percobaan (*attempt_count*) per butir soal ke tabel `student_submissions` untuk bahan analisis guru.
+
+Kriteria Selesai:
+- Siswa tidak dapat melanjutkan ke soal berikutnya sebelum memilih jawaban benar.
+- Fitur hint dan bantuan anti-stuck aktif otomatis saat siswa berkali-kali salah.
+- Pengalaman belajar mendidik tanpa membuat siswa putus asa.

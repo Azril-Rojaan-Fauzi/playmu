@@ -1,0 +1,23 @@
+PROMPT STEP 10: GAME ENGINE - MODE "SIAPA CEPAT" (SPEED CHALLENGE)
+
+Tujuan:
+Mengembangkan mesin permainan kuis kustom untuk mode "Siapa Cepat" dengan timer interaktif, transisi kilat antar-soal, dan kalkulasi poin berbasis kecepatan dan ketepatan.
+
+Instruksi Pengerjaan:
+1. Buat komponen mesin kuis di `components/game/SpeedQuizRunner.tsx`:
+   - Mengambil daftar soal kuis dari modul terpilih dengan mode `siapa_cepat`.
+2. Fitur Timer & Penilaian:
+   - Bar hitung mundur visual per soal (misal 20-30 detik).
+   - Skema Poin: Jawaban benar mendapat poin dasar (misal 10 poin) + bonus kecepatan sesuai sisa detik.
+3. Mekanisme "Siapa Cepat" Sesuai PRD:
+   - **Jawaban Benar:** Efek kilat hijau sage, suara audio benar, tambah poin, dan lanjut seketika ke soal berikutnya.
+   - **Jawaban Salah:** Tampilan umpan balik merah lembut, poin soal ini 0, namun **siswa TETAP BISA langsung melanjutkan permainan** ke soal berikutnya tanpa tertahan.
+4. Optimistic State:
+   - Jawaban dicatat seketika di state lokal React dan disinkronkan ke Supabase `student_submissions` tanpa menahan transisi UI siswa.
+5. Akhir Sesi:
+   - Begitu semua soal selesai, arahkan siswa ke halaman pencapaian (`/achievement/[sessionId]`).
+
+Kriteria Selesai:
+- Kuis berjalan lancar tanpa jeda loading antar-soal.
+- Mode "Siapa Cepat" memungkinkan siswa yang salah tetap terus melaju.
+- Poin dan riwayat jawaban tersimpan tepat di Supabase.

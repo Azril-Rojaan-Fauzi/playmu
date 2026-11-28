@@ -1,0 +1,23 @@
+PROMPT STEP 18: POLISH UI/UX: SOUND EFFECTS, MIKRO-INTERAKSI, & VIEW TRANSITIONS
+
+Tujuan:
+Menyempurnakan pengalaman pengguna (*user experience*) secara menyeluruh dengan efek suara petualangan yang menyenangkan, mikro-animasi sentuhan, transisi halaman halus, dan optimasi responsivitas di smartphone.
+
+Instruksi Pengerjaan:
+1. Efek Suara Edukatif (*Sound Effects Controller*):
+   - Sediakan aset audio Web Audio / lightweight sound effects (SFX) di folder `public/audio/`:
+     * Suara klik tombol petualang (*gentle wooden tap*).
+     * Suara jawaban benar (*pleasant chime/harpa Islami*).
+     * Suara gembok terbuka (*unlock sound*).
+     * Suara perayaan naik level/selesai misi (*cheerful triumph*).
+   - Pastikan ada tombol kontrol suara (Mute / Unmute) yang mudah dijangkau di pojok kanan atas layar agar tidak mengganggu ketenangan kelas jika diperlukan.
+2. Transisi Halaman Mulus:
+   - Terapkan React View Transitions atau animasi CSS lembut saat berpindah dari Peta Petualangan ke Arena Kuis.
+3. Polish Responsivitas Layar Ponsel:
+   - Pastikan seluruh tombol memiliki target sentuh minimal 48x48 px (*thumb-friendly*).
+   - Pastikan tidak ada scroll horizontal liar (*overflow-x hidden* aman).
+   - Periksa keterbacaan teks kaligrafi dan ornamen geometris agar tidak menutupi tombol atau teks soal di layar HP kecil.
+
+Kriteria Selesai:
+- Web terasa sangat interaktif, responsif, dan memberikan umpan balik taktil/audio yang memuaskan bagi siswa SMP.
+- Kontrol audio berfungsi baik dan menghormati preferensi siswa/guru di kelas.

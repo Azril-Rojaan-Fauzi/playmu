@@ -1,0 +1,29 @@
+PROMPT STEP 1: INISIALISASI PROYEK, DEPENDENSI, DAN TEMA VISUAL PLAYMU
+
+Tujuan:
+Menyiapkan fondasi proyek Next.js (App Router), menginstal dependensi yang dibutuhkan, dan mengonfigurasi Tailwind CSS sesuai dengan Design System resmi PlayMU.
+
+Instruksi Pengerjaan:
+1. Pastikan proyek Next.js dengan TypeScript dan Tailwind CSS sudah terkonfigurasi.
+2. Instal dependensi penting:
+   - `@supabase/supabase-js` dan `@supabase/ssr` (konektivitas database dan auth)
+   - `lucide-react` (ikon antarmuka)
+   - `qrcode.react` (generator QR Code kelas di sisi guru)
+   - `html5-qrcode` (pemindai QR Code di sisi siswa)
+   - `canvas-confetti` dan `@types/canvas-confetti` (efek perayaan pencapaian)
+   - `clsx` dan `tailwind-merge` (manajemen class Tailwind dinamis)
+3. Konfigurasikan warna resmi PlayMU di `tailwind.config.ts` atau variabel CSS:
+   - Sky Blue: #A9D6E5
+   - Light Blue: #D9EFF5
+   - Sage Green: #A8BDA0
+   - Soft Sage: #DCE8D7
+   - Warm Cream: #FFF7E8
+   - Soft Gold: #E5C477
+   - Deep Navy: #28445A
+4. Atur layout dasar di `app/layout.tsx` dengan font yang bersahabat (misal Poppins/Nunito/Inter) dan latar belakang Warm Cream (#FFF7E8).
+5. Buat file helper `lib/utils.ts` untuk fungsi `cn()` (clsx + twMerge).
+
+Kriteria Selesai:
+- Dependensi terinstal tanpa conflict.
+- Server pengembangan (`npm run dev`) berjalan normal.
+- Palet warna kustom PlayMU dapat digunakan sebagai class Tailwind (contoh: `bg-playmu-cream`, `text-playmu-navy`, `bg-playmu-gold`).

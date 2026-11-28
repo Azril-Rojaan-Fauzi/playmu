@@ -1,0 +1,24 @@
+PROMPT STEP 16: LIVE CLASSROOM RADAR (REAL-TIME ACTIVITY & STUCK ALERTS)
+
+Tujuan:
+Membangun fitur radar ruang kelas waktu-nyata (*Live Classroom Radar*) di dashboard guru menggunakan Supabase Realtime Channels, agar guru dapat mengamati aktivitas belajar siswa saat jam pelajaran berlangsung.
+
+Instruksi Pengerjaan:
+1. Buat komponen radar di `components/teacher/LiveClassroomRadar.tsx`:
+   - Hubungkan ke Supabase Realtime Channel yang mendengarkan perubahan tabel `student_sessions` dan `student_submissions` untuk `class_id` yang sedang dipantau.
+2. Tampilan Grid/List Kartu Siswa Real-time:
+   - Kartu kecil untuk setiap siswa yang sedang aktif.
+   - Indikator Status Langsung:
+     * *Aktif Membaca:* Sedang membuka modul materi (warna biru langit).
+     * *Mengerjakan Kuis:* Sedang menjawab tantangan (warna kuning emas).
+     * *Selesai Misi:* Telah menyelesaikan seluruh tantangan (warna hijau sage).
+3. **Fitur "Stuck Alert" (Peringatan Butuh Bimbingan):**
+   - Jika sistem mendeteksi seorang siswa salah menjawab soal yang sama ≥ 3 kali (mode Siapa Tepat) atau tidak berpindah soal selama > 3 menit:
+   - Kartu siswa berkedip oranye lembut dengan ikon *"Butuh Pendampingan Guru"*.
+   - Guru dapat langsung mengetahui siswa mana yang mengalami kesulitan dan menghampirinya di kelas.
+4. Statistik Ringkas di Layar:
+   - Jumlah siswa aktif saat ini, persentase kemajuan rata-rata kelas, dan waktu rata-rata penyelesaian.
+
+Kriteria Selesai:
+- Data status siswa terbarui secara instan tanpa perlu merefresh halaman browser guru.
+- Stuck alert terbukti muncul akurat ketika siswa menghadapi kendala berulang.

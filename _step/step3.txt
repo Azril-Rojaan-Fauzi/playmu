@@ -1,0 +1,24 @@
+PROMPT STEP 3: SEED DATA & TEMPLATE KURIKULUM PAI & KEMUHAMMADIYAHAN
+
+Tujuan:
+Menyediakan data awal (seed data) komprehensif berisi modul materi, bank soal, studi kasus moral, dan preset apresiasi guru untuk kedua gerbang (Al-Islam & Kemuhammadiyahan) di kelas VII, VIII, dan IX.
+
+Instruksi Pengerjaan:
+1. Buat file SQL seed `supabase/seed.sql` atau script seeder TypeScript `scripts/seed-data.ts`.
+2. Isi data modul materi (`learning_modules`):
+   - **Gerbang 1 (Al-Islam):**
+     * Kelas VII: Thaharah, Shalat Wajib & Berjamaah, Asmaul Husna.
+     * Kelas VIII: Shalat Sunnah, Zakat & Sedekah, Sejarah Peradaban Daulah Abbasiyah.
+     * Kelas IX: Qada & Qadar, Akhlak Terpuji Pergaulan Remaja, Haji & Umrah.
+   - **Gerbang 2 (Kemuhammadiyahan):**
+     * Kelas VII: Biografi KH Ahmad Dahlan, Sejarah Pendirian & Makna Lambang Matahari.
+     * Kelas VIII: Matan Keyakinan dan Cita-Cita Hidup Muhammadiyah (MKCH), Ortom IPM & Tapak Suci.
+     * Kelas IX: Hizbul Wathan, Tokoh Pembaharu Islam & Kiprah Amal Usaha Muhammadiyah (AUM).
+3. Isi data kuis & tantangan (`challenges`):
+   - Minimal 3 soal kuis per modul (kombinasi mode `siapa_cepat` dan `siapa_tepat` lengkap dengan `hint_text`).
+   - Minimal 1 *Mystery Chest* dan 1 *Case Card* reflektif per jenjang kelas.
+4. Sertakan preset pesan apresiasi motivasi guru (misal pesan KH Ahmad Dahlan: *"Jadilah manusia yang bermanfaat dan teruslah memancarkan cahaya kebaikan!"*).
+
+Kriteria Selesai:
+- Seed data berhasil diimpor ke database tanpa foreign key violation.
+- Tersedia konten nyata yang siap diuji oleh siswa tanpa layar kosong.

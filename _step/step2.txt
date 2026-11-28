@@ -1,0 +1,24 @@
+PROMPT STEP 2: SETUP SKEMA DATABASE SUPABASE & ROW LEVEL SECURITY (RLS)
+
+Tujuan:
+Membuat skema database PostgreSQL di Supabase sesuai spesifikasi PRD PlayMU, lengkap dengan relasi tabel, index, dan kebijakan keamanan (Row Level Security).
+
+Instruksi Pengerjaan:
+1. Buat file migration SQL `supabase/migrations/01_initial_schema.sql` yang mencakup 7 tabel utama:
+   - `teachers`: UUID id, email, full_name, created_at.
+   - `classes`: UUID id, teacher_id (FK ke teachers), name, grade_level ('VII','VIII','IX'), access_code (unique VARCHAR), is_active, created_at.
+   - `student_sessions`: UUID id, class_id (FK ke classes), student_name, total_points, total_xp, created_at.
+   - `learning_modules`: UUID id, gate ('al_islam','kemuhammadiyahan'), grade_level ('VII','VIII','IX'), title, description, order_index, content_body (markdown), media_url.
+   - `challenges`: UUID id, module_id (FK), challenge_type ('quiz','mystery_chest','case_card'), game_mode ('siapa_cepat','siapa_tepat'), question, options (JSONB), hint_text, points_reward, xp_reward, appreciation_message.
+   - `student_submissions`: UUID id, student_session_id (FK), challenge_id (FK), is_correct, attempt_count, earned_points, completed_at.
+   - `student_badges`: UUID id, student_session_id (FK), badge_key, unlocked_at.
+2. Buat Index performa pada kolom `access_code`, `class_id`, `module_id`, dan `student_session_id`.
+3. Terapkan RLS (Row Level Security):
+   - Tabel `teachers` dan `classes` diproteksi berbasis autentikasi guru.
+   - Tabel `learning_modules` dan `challenges` dapat dibaca secara publik oleh siswa dengan kode kelas valid.
+   - Tabel `student_sessions`, `student_submissions`, dan `student_badges` dapat di-insert/select oleh session siswa.
+4. Buat file dokumentasi petunjuk menjalankan migrasi di Supabase Dashboard.
+
+Kriteria Selesai:
+- File SQL migration lengkap, sintaks valid, dan siap dieksekusi di SQL Editor Supabase.
+- Struktur tabel mencakup seluruh kebutuhan fungsional di `prd.md`.

@@ -1,0 +1,24 @@
+PROMPT STEP 5: PONDASI DESIGN SYSTEM, KOMPONEN UI, & LAYOUT UTAMA
+
+Tujuan:
+Membangun kumpulan komponen UI yang dapat digunakan kembali (*reusable components*) dengan estetika Islamic Adventure PlayMU (ramah anak SMP, warna seimbang, ornamen Islami proporsional).
+
+Instruksi Pengerjaan:
+1. Buat komponen dasar di folder `components/ui/`:
+   - `Button.tsx`: Varian utama (Gold, Navy, Sage, Sky Blue) dengan feedback klik menyenangkan.
+   - `Card.tsx`: Kontainer kartu dengan sudut melengkung ramah anak dan bayangan lembut.
+   - `Badge.tsx`: Visual tag lencana dan status kuis.
+   - `ProgressBar.tsx`: Indikator persentase progres petualangan dengan warna Sage/Gold.
+   - `Modal.tsx`: Dialog pop-up untuk petunjuk (hint) dan detail materi.
+2. Buat ornamen dekoratif islami di `components/decorations/`:
+   - `ArabesquePattern.tsx`: Aksen geometris tipis transparan.
+   - `IslamicCrescent.tsx`, `LanternIcon.tsx`, `SunIcon.tsx` (simbol pencerahan Muhammadiyah).
+3. Buat komponen Navbar & Header:
+   - Header Siswa: Menampilkan Nama, Jenjang, XP, Poin, dan indikator koneksi.
+   - Header Guru: Navigasi cepat dashboard, kelola kelas, dan logout.
+4. Buat state management lokal untuk audio/sound effects di `context/AudioContext.tsx` (kontrol toggle musik latar/efek suara petualangan).
+
+Kriteria Selesai:
+- Seluruh komponen UI mendukung responsivitas mobile dan desktop.
+- Menggunakan palet warna resmi PlayMU secara konsisten.
+- Tampilan komponen bersih, bebas glitch visual, dan mudah diimpor.

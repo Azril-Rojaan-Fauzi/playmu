@@ -1,0 +1,22 @@
+PROMPT STEP 9: MODUL VIEWER MATERI PEMBELAJARAN MULTIMEDIA
+
+Tujuan:
+Membangun halaman penjelajahan materi pembelajaran (`/module/[id]`) yang interaktif, mendukung teks terformat, gambar infografis, audio tilawah/penjelasan, dan video pembelajaran.
+
+Instruksi Pengerjaan:
+1. Buat halaman materi di `app/module/[id]/page.tsx`:
+   - Breadcrumb petualangan: Nama Gerbang > Jenjang Kelas > Judul Modul.
+   - Header materi: Judul bab, indikator estimasi waktu baca (misal: 5 menit), dan tombol suara narasi audio.
+2. Area Konten Materi:
+   - Renderer Markdown bersih untuk teks penjelasan ayat, hadis, dan poin pembelajaran.
+   - Kotak "Hikmah Petualang": Sorotan kutipan penting dengan ornamen kaligrafi/arabesque lembut.
+   - Dukungan Media: Tampilan gambar ilustrasi responsif dan embed video pembelajaran (YouTube/Supabase Storage).
+   - Pemutar Audio lokal untuk lantunan ayat Al-Qur'an atau penjelasan singkat guru.
+3. Tombol Penyelesaian Materi:
+   - Tombol aksi *"Saya Sudah Membaca & Siap Menghadapi Tantangan"*.
+   - Saat diklik: Catat progres membaca di backend, berikan sedikit XP apresiasi membaca (misal +10 XP), dan buka gembok tantangan kuis terkait.
+
+Kriteria Selesai:
+- Halaman membaca nyaman, ramah mata remaja (background warm cream, ukuran font proposional).
+- Media gambar, audio, dan video tampil proporsional tanpa layout shift.
+- Transisi mulus menuju tantangan kuis setelah membaca.
