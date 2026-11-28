@@ -1,26 +1,29 @@
 @import "tailwindcss";
 
+@theme {
+  --color-playmu-sky: #A9D6E5;
+  --color-playmu-sky-light: #D9EFF5;
+  --color-playmu-sage: #A8BDA0;
+  --color-playmu-sage-soft: #DCE8D7;
+  --color-playmu-sage-dark: #2D5A40;
+  --color-playmu-cream: #FFF7E8;
+  --color-playmu-cream-dark: #F4E7CE;
+  --color-playmu-gold: #E5C477;
+  --color-playmu-gold-dark: #B38622;
+  --color-playmu-navy: #28445A;
+  --color-playmu-navy-dark: #1A2D3C;
+  --color-playmu-navy-light: #3D607B;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --background: #FFF7E8;
+  --foreground: #28445A;
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  min-height: 100vh;
 }
+
