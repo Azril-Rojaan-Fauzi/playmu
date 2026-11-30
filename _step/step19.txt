@@ -5,10 +5,10 @@ Melakukan pengujian integrasi menyeluruh dari awal hingga akhir (*End-to-End Flo
 
 Instruksi Pengerjaan:
 1. Pengujian Skenario Siswa Lengkap:
-   - Siswa membuka web -> Scan QR / Input kode kelas -> Masuk -> Lihat Peta Petualangan -> Buka materi modul -> Selesaikan kuis mode Siapa Cepat & Siapa Tepat -> Buka Mystery Chest -> Terima lencana & lihat pesan motivasi guru.
+   - Siswa membuka web -> Isi nama, pilih jenjang kelas (VII/VIII/IX), & pilih portal (Al-Islam/Kemuhammadiyahan) -> Masuk -> Lihat Peta Petualangan sesuai kelas & portal terpilih -> Cek tombol Materi & Quiz Diikuti -> Tautkan 6 digit kode kelas lewat tombol "Masukkan Kode Kelas" -> Buka materi modul -> Selesaikan kuis mode Siapa Cepat & Siapa Tepat -> Buka Mystery Chest -> Tinjau ulang quiz dari riwayat -> Terima lencana & lihat pesan motivasi guru.
    - Uji verifikasi: Skor tersimpan, XP bertambah, badge tercatat, dan tidak ada leaderboard publik yang bocor.
 2. Pengujian Skenario Guru Lengkap:
-   - Guru login -> Buat kelas baru -> Proyeksikan QR Code kelas -> Cek live classroom radar saat siswa mengerjakan -> Periksa hasil nilai di rekapitulasi -> Ekspor file CSV.
+   - Guru login -> Buat kelas baru -> Salin 6 digit kode akses kelas -> Cek live classroom radar saat siswa menautkan kode & mengerjakan -> Periksa hasil nilai di rekapitulasi -> Ekspor file CSV.
 3. Pengujian Ketahanan Jaringan (*Offline/Low-Network Resilience*):
    - Simulasikan kondisi koneksi lambat (*slow 3G*) di Developer Tools:
      * Pastikan materi yang sudah dibuka tetap terbaca.

@@ -6,7 +6,7 @@ Mengoptimalkan performa web (Core Web Vitals), menyiapkan metadata SEO ramah ana
 Instruksi Pengerjaan:
 1. Optimasi Performa & Bundle Next.js:
    - Terapkan *Vercel React Best Practices*: optimasi gambar menggunakan `next/image` dengan format WebP/AVIF.
-   - Dynamic import (`next/dynamic`) untuk komponen berat seperti `html5-qrcode` scanner dan pemutar audio agar bundle awal tetap ringan (< 150 KB).
+   - Dynamic import (`next/dynamic`) untuk komponen berat seperti pemutar audio atau efek animasi agar bundle awal tetap ringan (< 150 KB).
    - Pastikan LCP (*Largest Contentful Paint*) < 2.0 detik dan CLS (*Cumulative Layout Shift*) mendekati 0.
 2. Metadata & Branding Web:
    - Konfigurasi `app/manifest.json` dan metadata di `app/layout.tsx` (Title: "PlayMU - The Islamic Learning Adventure", deskripsi edukatif, favicon lentera/kubah, OpenGraph preview).
