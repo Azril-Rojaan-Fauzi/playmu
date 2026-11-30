@@ -30,6 +30,33 @@ export async function createOrResumeStudentSession(
     .single();
 
   if (classError || !classData) {
+    // Dukungan mode demo instan jika kelas demo belum ada di DB
+    if (cleanCode === "DEMO7A" || cleanCode.startsWith("DEMO")) {
+      const demoSessionId = `demo_session_${Buffer.from(cleanName).toString("base64url")}`;
+      return {
+        success: true,
+        data: {
+          session: {
+            id: demoSessionId,
+            class_id: "demo-class-vii",
+            student_name: cleanName,
+            total_points: 0,
+            total_xp: 0,
+            current_level: 1,
+            created_at: new Date().toISOString(),
+            last_active_at: new Date().toISOString(),
+          },
+          classRoom: {
+            id: "demo-class-vii",
+            name: "Kelas VII-A PAI & Kemuhammadiyahan",
+            grade_level: "VII",
+            access_code: cleanCode,
+            is_active: true,
+          },
+        },
+      };
+    }
+
     return { success: false, error: "Kode kelas tidak valid atau tidak aktif." };
   }
 
@@ -84,6 +111,35 @@ export async function createOrResumeStudentSession(
 }
 
 export async function getStudentSession(sessionId: string): Promise<StudentActionResult> {
+  if (sessionId.startsWith("demo_session_")) {
+    const raw = sessionId.replace("demo_session_", "");
+    let name = "Siswa Demo";
+    try {
+      name = Buffer.from(raw, "base64url").toString("utf-8") || "Siswa Demo";
+    } catch {}
+
+    return {
+      success: true,
+      data: {
+        id: sessionId,
+        class_id: "demo-class-vii",
+        student_name: name,
+        total_points: 0,
+        total_xp: 0,
+        current_level: 1,
+        created_at: new Date().toISOString(),
+        last_active_at: new Date().toISOString(),
+        classes: {
+          id: "demo-class-vii",
+          name: "Kelas VII-A PAI & Kemuhammadiyahan",
+          grade_level: "VII",
+          access_code: "DEMO7A",
+        },
+        student_badges: [],
+      },
+    };
+  }
+
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -120,6 +176,11 @@ export async function submitChallengeAnswer(
   earnedPoints: number,
   earnedXp: number
 ): Promise<StudentActionResult> {
+  if (sessionId.startsWith("demo_session_")) {
+    revalidatePath("/adventure");
+    return { success: true };
+  }
+
   const supabase = await createClient();
 
   // 1. Simpan submisi ke database
@@ -169,6 +230,10 @@ export async function unlockStudentBadge(
   sessionId: string,
   badgeKey: string
 ): Promise<StudentActionResult> {
+  if (sessionId.startsWith("demo_session_")) {
+    return { success: true };
+  }
+
   const supabase = await createClient();
 
   const { data, error } = await supabase

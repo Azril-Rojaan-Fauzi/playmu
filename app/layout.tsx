@@ -20,8 +20,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={`${plusJakartaSans.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-playmu-cream text-playmu-navy font-sans">
+    <html lang="id" className={`${plusJakartaSans.variable} h-full antialiased`} suppressHydrationWarning>
+      <body className="min-h-full flex flex-col bg-playmu-cream text-playmu-navy font-sans" suppressHydrationWarning>
         <AudioProvider>{children}</AudioProvider>
       </body>
     </html>

@@ -1,0 +1,42 @@
+PROMPT REVISI: PERUBAHAN ALUR ONBOARDING SISWA & PEMINDAHAN INPUT KODE KELAS KE DASHBOARD
+
+Tujuan:
+Menyederhanakan alur masuk (*onboarding*) siswa agar lebih mandiri dan instan. Siswa dapat langsung masuk petualangan dengan mengisi nama, memilih jenjang kelas, dan memilih gerbang/portal belajar di awal, sementara input kode kelas dipindahkan ke dalam dashboard murid sebagai opsi tautan kelas. Fitur pemindai dan generator QR Code dieliminasi untuk menyederhanakan antarmuka.
+
+Instruksi Pengerjaan:
+
+1. Perubahan Halaman Onboarding Siswa (`app/join/page.tsx` & `components/student/JoinClassClient.tsx`):
+   - Ubah form masuk agar siswa HANYA menginputkan:
+     a. Nama Lengkap siswa.
+     b. Pilihan Jenjang Kelas (Pilihan tombol/kartu: Kelas VII, Kelas VIII, Kelas IX).
+     c. Pilihan Portal / Gerbang Awal (Gerbang Al-Islam atau Gerbang Kemuhammadiyahan).
+   - Hapus input 6 digit kode akses kelas dari form onboarding utama `/join`.
+   - Hapus tombol "Scan QR Code" dan modal kamera pemindai QR (`QrScannerModal.tsx`).
+   - Sesi siswa langsung dibuat dan disimpan (cookies & localStorage) dengan membawa data: nama, jenjang kelas yang dipilih, dan portal aktif yang dipilih, lalu redirect langsung ke `/adventure`.
+   - Pertahankan fitur **Auto-Resume** ramah: jika siswa sudah pernah memilih profil/sesi, tampilkan opsi melanjutkan sesi sebelumnya.
+
+2. Penyesuaian Dashboard Murid & Peta Petualangan (`app/adventure/page.tsx` & `components/adventure/AdventureMap.tsx`):
+   - Peta langsung memfokuskan tampilan dan modul sesuai dengan:
+     a. Jenjang kelas yang dipilih siswa saat onboarding (VII/VIII/IX).
+     b. Portal / Gerbang yang dipilih saat onboarding (Al-Islam atau Kemuhammadiyahan), namun siswa tetap dapat beralih portal dengan bebas di dashboard.
+   - Tambahkan tombol **"Tautkan Kode Kelas" / "Masukkan Kode Kelas"** di bagian header/navbar petualangan atau panel info siswa:
+     * Membuka modal pop-up sederhana bagi siswa untuk memasukkan 6 digit kode kelas dari gurunya kapan saja.
+     * Jika kode kelas valid, tautkan sesi siswa ke kelas guru tersebut di database agar riwayat nilai/progres siswa dapat dipantau oleh gurunya.
+     * Jika belum memasukkan kode kelas, siswa tetap bebas belajar dan bereksplorasi secara mandiri (Mode Siswa Mandiri / Demo).
+
+3. Pembersihan & Eliminasi Fitur QR:
+   - Hapus komponen atau referensi tombol Scan QR di halaman siswa (`components/student/QrScannerModal.tsx`).
+   - Hapus tombol "Scan QR Code dari Proyektor" di sisi siswa.
+   - Bersihkan rute QR join `/c/[code]` atau alihkan langsung ke halaman onboarding dengan kode terdeteksi jika diperlukan.
+   - Di dashboard guru, fokuskan pembagian akses kelas menggunakan 6 digit teks kode akses yang jelas dan mudah disalin/dibagikan tanpa perlu mode proyektor QR yang kompleks.
+
+4. Penyesuaian Server Actions (`actions/student-actions.ts` & `actions/adventure-actions.ts`):
+   - Sesuaikan action pendaftaran/onboarding siswa agar mendukung inisiasi sesi mandiri berbasis `(studentName, gradeLevel, initialGate)`.
+   - Buat Server Action baru: `linkClassToStudentSession(sessionId, accessCode)` untuk memvalidasi dan menautkan kelas saat siswa menekan tombol "Masukkan Kode Kelas" di dalam dashboard.
+
+Kriteria Selesai:
+- Siswa dapat langsung masuk petualangan dalam 1 layar sederhana: isi nama -> pilih kelas -> pilih portal -> klik "Mulai Petualangan".
+- Tidak ada lagi hambatan "kode kelas tidak ditemukan" saat pertama kali siswa mencoba masuk.
+- Dashboard murid menampilkan tombol "Masukkan Kode Kelas" yang membuka modal input kode akses guru.
+- Seluruh dependensi dan antarmuka pemindai kamera QR berhasil dihapus dengan bersih tanpa error build.
+- Pada dashboard murid itu tidak hanya ada tombol "Masukkan Kode Kelas" tapi juga ada tombol materi dari kelas dan portal yang di pilih lalu quiz apa saja yang sudah diikuti dan bisa meninjau ulang

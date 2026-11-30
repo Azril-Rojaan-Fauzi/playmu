@@ -42,33 +42,50 @@ export async function getModuleDetail(
   let sessionInfo: ModuleDetailData["session"] = null;
 
   if (sessionId) {
-    const { data: sData } = await supabase
-      .from("student_sessions")
-      .select(
-        `
-        id,
-        student_name,
-        total_points,
-        total_xp,
-        current_level,
-        classes ( grade_level )
-      `
-      )
-      .eq("id", sessionId)
-      .single();
+    if (sessionId.startsWith("demo_session_")) {
+      const raw = sessionId.replace("demo_session_", "");
+      let sName = "Siswa Demo";
+      try {
+        sName = Buffer.from(raw, "base64url").toString("utf-8") || "Siswa Demo";
+      } catch {}
 
-    if (sData) {
-      const cls = Array.isArray(sData.classes)
-        ? sData.classes[0]
-        : sData.classes;
       sessionInfo = {
-        id: sData.id,
-        student_name: sData.student_name,
-        total_points: sData.total_points,
-        total_xp: sData.total_xp,
-        current_level: sData.current_level,
-        grade_level: cls?.grade_level ?? moduleData.grade_level,
+        id: sessionId,
+        student_name: sName,
+        total_points: 0,
+        total_xp: 0,
+        current_level: 1,
+        grade_level: moduleData.grade_level,
       };
+    } else {
+      const { data: sData } = await supabase
+        .from("student_sessions")
+        .select(
+          `
+          id,
+          student_name,
+          total_points,
+          total_xp,
+          current_level,
+          classes ( grade_level )
+        `
+        )
+        .eq("id", sessionId)
+        .single();
+
+      if (sData) {
+        const cls = Array.isArray(sData.classes)
+          ? sData.classes[0]
+          : sData.classes;
+        sessionInfo = {
+          id: sData.id,
+          student_name: sData.student_name,
+          total_points: sData.total_points,
+          total_xp: sData.total_xp,
+          current_level: sData.current_level,
+          grade_level: cls?.grade_level ?? moduleData.grade_level,
+        };
+      }
     }
   }
 
@@ -87,6 +104,11 @@ export async function completeModuleReading(
 ): Promise<{ success: boolean; newXp?: number; newLevel?: number; error?: string }> {
   if (!sessionId) {
     return { success: false, error: "Sesi siswa tidak ditemukan." };
+  }
+
+  if (sessionId.startsWith("demo_session_")) {
+    revalidatePath("/adventure");
+    return { success: true, newXp: 10, newLevel: 1 };
   }
 
   const supabase = await createClient();

@@ -40,36 +40,63 @@ export async function getAdventureDashboardData(
 
   const supabase = await createClient();
 
-  // 1. Ambil data sesi siswa beserta kelas dan lencana
-  const { data: sessionData, error: sessionError } = await supabase
-    .from("student_sessions")
-    .select(
-      `
-      id,
-      student_name,
-      total_points,
-      total_xp,
-      current_level,
-      class_id,
-      classes (
-        id,
-        name,
-        grade_level,
-        access_code
-      ),
-      student_badges (
-        id,
-        student_session_id,
-        badge_key,
-        unlocked_at
-      )
-    `
-    )
-    .eq("id", sessionId)
-    .single();
+  let sessionData: any = null;
 
-  if (sessionError || !sessionData) {
-    return { success: false, error: "Sesi siswa tidak valid atau sudah berakhir." };
+  if (sessionId.startsWith("demo_session_")) {
+    const raw = sessionId.replace("demo_session_", "");
+    let studentName = "Siswa Demo";
+    try {
+      studentName = Buffer.from(raw, "base64url").toString("utf-8") || "Siswa Demo";
+    } catch {}
+
+    sessionData = {
+      id: sessionId,
+      student_name: studentName,
+      total_points: 0,
+      total_xp: 0,
+      current_level: 1,
+      class_id: "demo-class-vii",
+      classes: {
+        id: "demo-class-vii",
+        name: "Kelas VII-A PAI & Kemuhammadiyahan",
+        grade_level: "VII",
+        access_code: "DEMO7A",
+      },
+      student_badges: [],
+    };
+  } else {
+    // 1. Ambil data sesi siswa beserta kelas dan lencana
+    const { data: sData, error: sessionError } = await supabase
+      .from("student_sessions")
+      .select(
+        `
+        id,
+        student_name,
+        total_points,
+        total_xp,
+        current_level,
+        class_id,
+        classes (
+          id,
+          name,
+          grade_level,
+          access_code
+        ),
+        student_badges (
+          id,
+          student_session_id,
+          badge_key,
+          unlocked_at
+        )
+      `
+      )
+      .eq("id", sessionId)
+      .single();
+
+    if (sessionError || !sData) {
+      return { success: false, error: "Sesi siswa tidak valid atau sudah berakhir." };
+    }
+    sessionData = sData;
   }
 
   // 2. Ambil seluruh modul pembelajaran terurut

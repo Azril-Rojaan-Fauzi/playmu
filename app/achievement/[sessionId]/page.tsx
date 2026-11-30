@@ -8,6 +8,37 @@ import AchievementContent from '@/components/achievement/AchievementContent';
  * Server-side data fetch for a student session's achievement data.
  */
 async function getAchievementData(sessionId: string) {
+  if (sessionId.startsWith("demo_session_")) {
+    const raw = sessionId.replace("demo_session_", "");
+    let sName = "Siswa Demo";
+    try {
+      sName = Buffer.from(raw, "base64url").toString("utf-8") || "Siswa Demo";
+    } catch {}
+
+    return {
+      session: {
+        student_name: sName,
+        total_points: 120,
+        total_xp: 180,
+        current_level: 2,
+        last_active_at: new Date().toISOString(),
+        accuracy: 100,
+      },
+      badges: [
+        {
+          id: "badge-demo-1",
+          badge_key: "knowledge_explorer",
+          unlocked_at: new Date().toISOString(),
+        },
+        {
+          id: "badge-demo-2",
+          badge_key: "playmu_champion",
+          unlocked_at: new Date().toISOString(),
+        },
+      ],
+    };
+  }
+
   const supabase = await createClient();
 
   const [{ data: session }, { data: badges }, { data: note }] = await Promise.all([

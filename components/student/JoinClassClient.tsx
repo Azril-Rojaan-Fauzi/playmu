@@ -247,6 +247,9 @@ export function JoinClassClient({ initialCode = "" }: JoinClassClientProps) {
                 placeholder="Contoh: Ahmad Fauzi"
                 maxLength={60}
                 required
+                autoComplete="name"
+                spellCheck={false}
+                suppressHydrationWarning
                 className="h-12 w-full rounded-xl border-2 border-playmu-sky-light bg-playmu-cream/40 px-4 text-base font-medium text-playmu-navy placeholder:text-playmu-navy/40 focus:border-playmu-navy focus:bg-white focus:outline-none transition-colors"
               />
             </div>
@@ -276,6 +279,9 @@ export function JoinClassClient({ initialCode = "" }: JoinClassClientProps) {
                 placeholder="Contoh: MUH7A2"
                 maxLength={6}
                 required
+                autoComplete="off"
+                spellCheck={false}
+                suppressHydrationWarning
                 className="h-12 w-full rounded-xl border-2 border-playmu-sky-light bg-playmu-cream/40 px-4 text-center font-mono text-xl font-extrabold tracking-[0.25em] text-playmu-navy uppercase placeholder:text-sm placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-playmu-navy/40 focus:border-playmu-navy focus:bg-white focus:outline-none transition-colors"
               />
             </div>
