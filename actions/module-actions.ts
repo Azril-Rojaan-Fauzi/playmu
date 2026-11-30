@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { decodeLocalSessionId, isLocalSessionId } from "@/lib/session-utils";
 import type { Challenge, LearningModule } from "@/types/database";
 
 export interface ModuleDetailData {
@@ -42,20 +43,15 @@ export async function getModuleDetail(
   let sessionInfo: ModuleDetailData["session"] = null;
 
   if (sessionId) {
-    if (sessionId.startsWith("demo_session_")) {
-      const raw = sessionId.replace("demo_session_", "");
-      let sName = "Siswa Demo";
-      try {
-        sName = Buffer.from(raw, "base64url").toString("utf-8") || "Siswa Demo";
-      } catch {}
-
+    if (isLocalSessionId(sessionId)) {
+      const decoded = decodeLocalSessionId(sessionId);
       sessionInfo = {
         id: sessionId,
-        student_name: sName,
+        student_name: decoded.studentName,
         total_points: 0,
         total_xp: 0,
         current_level: 1,
-        grade_level: moduleData.grade_level,
+        grade_level: decoded.gradeLevel || moduleData.grade_level,
       };
     } else {
       const { data: sData } = await supabase

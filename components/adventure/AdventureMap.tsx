@@ -1,12 +1,14 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   BookOpen,
   CheckCircle2,
   Compass,
   Gift,
+  History,
+  KeyRound,
   Lock,
   ScrollText,
   Sparkles,
@@ -25,59 +27,118 @@ import { ArabesquePattern } from "@/components/decorations/ArabesquePattern";
 import { IslamicCrescent } from "@/components/decorations/IslamicCrescent";
 import { LanternIcon } from "@/components/decorations/LanternIcon";
 import { SunIcon } from "@/components/decorations/SunIcon";
-import type { AdventureDashboardData } from "@/actions/adventure-actions";
-import type { GateType, GradeLevel } from "@/types/database";
-
-const GRADES: GradeLevel[] = ["VII", "VIII", "IX"];
+import { LinkClassModal } from "@/components/adventure/LinkClassModal";
+import { MaterialsModal } from "@/components/adventure/MaterialsModal";
+import { QuizHistoryModal } from "@/components/adventure/QuizHistoryModal";
+import { getLocalSubmissions, type LocalSubmissionRecord } from "@/lib/local-progress";
+import type {
+  AdventureDashboardData,
+  SubmissionSummary,
+} from "@/actions/adventure-actions";
+import type { GateType } from "@/types/database";
 
 interface AdventureMapProps {
   data: AdventureDashboardData;
 }
 
 export function AdventureMap({ data }: AdventureMapProps) {
-  const { session, modules, completedChallengeIds } = data;
-  const completedSet = useMemo(
-    () => new Set(completedChallengeIds),
-    [completedChallengeIds]
-  );
+  const {
+    session,
+    modules,
+    completedChallengeIds,
+    submissions,
+    preferredGrade,
+    preferredGate,
+    isLocalMode,
+  } = data;
 
-  const defaultGrade = (session.classes?.grade_level as GradeLevel) || "VII";
-  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>(defaultGrade);
-  const [activeGate, setActiveGate] = useState<GateType>("al_islam");
+  const [localSubs, setLocalSubs] = useState<LocalSubmissionRecord[]>([]);
+  useEffect(() => {
+    if (isLocalMode) {
+      setLocalSubs(getLocalSubmissions(session.id));
+    }
+  }, [isLocalMode, session.id]);
+
+  const mergedSubmissions: SubmissionSummary[] = useMemo(() => {
+    if (!isLocalMode) return submissions;
+    return localSubs.map((s) => ({
+      challenge_id: s.challenge_id,
+      is_correct: s.is_correct,
+      attempt_count: s.attempt_count,
+      earned_points: s.earned_points,
+      completed_at: s.completed_at,
+    }));
+  }, [isLocalMode, submissions, localSubs]);
+
+  const completedSet = useMemo(() => {
+    const base = new Set(completedChallengeIds);
+    if (isLocalMode) {
+      for (const s of localSubs) {
+        if (s.is_correct) base.add(s.challenge_id);
+      }
+    }
+    return base;
+  }, [completedChallengeIds, isLocalMode, localSubs]);
+
+  const displayPoints = useMemo(() => {
+    if (!isLocalMode) return session.total_points;
+    return localSubs
+      .filter((s) => s.is_correct)
+      .reduce((acc, s) => acc + (s.earned_points || 0), 0);
+  }, [isLocalMode, session.total_points, localSubs]);
+
+  const displayXp = useMemo(() => {
+    if (!isLocalMode) return session.total_xp;
+    return localSubs
+      .filter((s) => s.is_correct)
+      .reduce((acc, s) => acc + (s.earned_xp || 0), 0);
+  }, [isLocalMode, session.total_xp, localSubs]);
+
+  const displayLevel = useMemo(() => {
+    if (!isLocalMode) return session.current_level;
+    return Math.floor(displayXp / 100) + 1;
+  }, [isLocalMode, session.current_level, displayXp]);
+
+  const selectedGrade = preferredGrade;
+  const activeGate = preferredGate;
   const [highlightedNodeId, setHighlightedNodeId] = useState<string | null>(
     null
   );
+  const [linkClassOpen, setLinkClassOpen] = useState(false);
+  const [materialsOpen, setMaterialsOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   const nodeRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
-  // Filter modul sesuai jenjang terpilih
-  const gradeModules = useMemo(
-    () => modules.filter((m) => m.grade_level === selectedGrade),
-    [modules, selectedGrade]
+  // Filter modul HANYA sesuai jenjang dan portal yang dipilih siswa
+  const activeGateModules = useMemo(
+    () =>
+      modules.filter(
+        (m) => m.grade_level === selectedGrade && m.gate === activeGate
+      ),
+    [modules, selectedGrade, activeGate]
   );
 
-  const alIslamModules = useMemo(
-    () => gradeModules.filter((m) => m.gate === "al_islam"),
-    [gradeModules]
-  );
+  // Filter riwayat kuis hanya untuk tantangan di kelas & portal yang dipilih
+  const gateSubmissions = useMemo(() => {
+    const allowedIds = new Set(
+      activeGateModules.flatMap((m) => m.challenges.map((c) => c.id))
+    );
+    return mergedSubmissions.filter((s) => allowedIds.has(s.challenge_id));
+  }, [activeGateModules, mergedSubmissions]);
 
-  const kemuhammadiyahanModules = useMemo(
-    () => gradeModules.filter((m) => m.gate === "kemuhammadiyahan"),
-    [gradeModules]
-  );
-
-  // Hitung total progres keseluruhan di jenjang terpilih
+  // Hitung total progres keseluruhan di kelas & portal terpilih
   const { totalChallenges, completedCount, progressPct } = useMemo(() => {
-    const allChallenges = gradeModules.flatMap((m) => m.challenges);
+    const allChallenges = activeGateModules.flatMap((m) => m.challenges);
     const total = allChallenges.length;
     const done = allChallenges.filter((c) => completedSet.has(c.id)).length;
     const pct = total > 0 ? Math.round((done / total) * 100) : 0;
     return { totalChallenges: total, completedCount: done, progressPct: pct };
-  }, [gradeModules, completedSet]);
+  }, [activeGateModules, completedSet]);
 
   // Cari misi aktif berikutnya untuk fitur Smart Guided Path
   const nextMission = useMemo(() => {
-    for (const mod of gradeModules) {
+    for (const mod of activeGateModules) {
       for (const ch of mod.challenges) {
         if (!completedSet.has(ch.id)) {
           return {
@@ -90,14 +151,12 @@ export function AdventureMap({ data }: AdventureMapProps) {
       }
     }
     return null;
-  }, [gradeModules, completedSet]);
+  }, [activeGateModules, completedSet]);
 
   const handleGuidedPath = () => {
     if (!nextMission) return;
-    setActiveGate(nextMission.gate);
     setHighlightedNodeId(nextMission.challengeId);
 
-    // Tunggu render gate switch jika berbeda tab di mobile
     setTimeout(() => {
       const target = nodeRefs.current[nextMission.challengeId];
       if (target) {
@@ -126,9 +185,7 @@ export function AdventureMap({ data }: AdventureMapProps) {
           "rounded-3xl border-2 p-5 sm:p-6 shadow-sm transition-all",
           isAlIslam
             ? "border-playmu-sky bg-gradient-to-b from-playmu-sky-light/60 via-white to-playmu-cream"
-            : "border-playmu-sage bg-gradient-to-b from-playmu-sage-soft/60 via-white to-playmu-cream",
-          // Di mobile tampilkan hanya gate yang aktif; di desktop (lg) tampilkan berdampingan
-          activeGate !== gate ? "hidden lg:block" : "block"
+            : "border-playmu-sage bg-gradient-to-b from-playmu-sage-soft/60 via-white to-playmu-cream"
         )}
       >
         {/* Gate Header */}
@@ -355,9 +412,9 @@ export function AdventureMap({ data }: AdventureMapProps) {
       <StudentHeader
         studentName={session.student_name}
         gradeLevel={session.classes?.grade_level ?? selectedGrade}
-        totalXp={session.total_xp}
-        totalPoints={session.total_points}
-        currentLevel={session.current_level}
+        totalXp={displayXp}
+        totalPoints={displayPoints}
+        currentLevel={displayLevel}
       />
 
       <main className="relative z-10 mx-auto max-w-6xl space-y-6 px-4 pt-6 sm:px-6">
@@ -367,12 +424,14 @@ export function AdventureMap({ data }: AdventureMapProps) {
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="gold" dot>
-                  Level {session.current_level}
+                  Level {displayLevel}
                 </Badge>
-                {session.classes && (
-                  <span className="text-xs font-semibold text-playmu-navy/70">
-                    {session.classes.name}
-                  </span>
+                {session.classes ? (
+                  <Badge variant="sage">
+                    {session.classes.name} ({session.classes.access_code})
+                  </Badge>
+                ) : (
+                  <Badge variant="sky">Mode Siswa Mandiri</Badge>
                 )}
               </div>
               <h1 className="text-2xl font-extrabold text-playmu-navy sm:text-3xl">
@@ -381,6 +440,40 @@ export function AdventureMap({ data }: AdventureMapProps) {
               <p className="text-sm text-playmu-navy/75">
                 Selesaikan materi dan tantangan di Gerbang Al-Islam &amp; Kemuhammadiyahan.
               </p>
+
+              {/* Tombol Aksi Cepat Siswa: Kode Kelas, Materi, Riwayat Quiz */}
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                <Button
+                  variant={session.classes ? "outline" : "gold"}
+                  size="sm"
+                  onClick={() => setLinkClassOpen(true)}
+                >
+                  <KeyRound className="h-4 w-4" />
+                  <span>
+                    {session.classes ? "Ganti Kode Kelas" : "Masukkan Kode Kelas"}
+                  </span>
+                </Button>
+
+                <Button
+                  variant="sky"
+                  size="sm"
+                  onClick={() => setMaterialsOpen(true)}
+                >
+                  <BookOpen className="h-4 w-4" />
+                  <span>
+                    Materi {activeGate === "al_islam" ? "Al-Islam" : "Kemuhammadiyahan"}
+                  </span>
+                </Button>
+
+                <Button
+                  variant="sage"
+                  size="sm"
+                  onClick={() => setHistoryOpen(true)}
+                >
+                  <History className="h-4 w-4" />
+                  <span>Quiz Diikuti ({gateSubmissions.length})</span>
+                </Button>
+              </div>
             </div>
 
             <div className="flex flex-col gap-3 sm:min-w-[260px]">
@@ -407,83 +500,28 @@ export function AdventureMap({ data }: AdventureMapProps) {
                 </Link>
                 <span className="inline-flex items-center gap-1 text-xs font-bold text-playmu-gold-dark">
                   <Trophy className="h-3.5 w-3.5" />
-                  {session.total_points} Poin
+                  {displayPoints} Poin
                 </span>
               </div>
             </div>
           </div>
         </Card>
 
-        {/* Seleksi Jenjang Kelas (VII, VIII, IX) + Mobile Gate Switcher */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-playmu-navy/70">
-              Pilih Jenjang:
-            </span>
-            <div className="inline-flex rounded-xl bg-white p-1 shadow-sm border border-playmu-cream-dark">
-              {GRADES.map((grade) => (
-                <button
-                  key={grade}
-                  type="button"
-                  onClick={() => setSelectedGrade(grade)}
-                  className={cn(
-                    "rounded-lg px-3.5 py-1.5 text-xs font-extrabold transition-colors cursor-pointer",
-                    selectedGrade === grade
-                      ? "bg-playmu-navy text-white"
-                      : "text-playmu-navy/70 hover:text-playmu-navy"
-                  )}
-                >
-                  Kelas {grade}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Mobile Gate Tabs */}
-          <div className="grid grid-cols-2 gap-2 rounded-2xl bg-white p-1 shadow-sm border border-playmu-cream-dark lg:hidden">
-            <button
-              type="button"
-              onClick={() => setActiveGate("al_islam")}
-              className={cn(
-                "flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition-colors cursor-pointer",
-                activeGate === "al_islam"
-                  ? "bg-playmu-navy text-white"
-                  : "text-playmu-navy/70"
+        {/* Hanya tampilkan Gerbang/Portal yang dipilih siswa */}
+        <div>
+          {activeGate === "al_islam"
+            ? renderGateSection(
+                "al_islam",
+                "Gerbang Al-Islam",
+                "Al-Qur'an, Akidah, Akhlak & Fiqih Ibadah",
+                activeGateModules
+              )
+            : renderGateSection(
+                "kemuhammadiyahan",
+                "Gerbang Kemuhammadiyahan",
+                "Sejarah, Tokoh, Amal Usaha & Kepribadian",
+                activeGateModules
               )}
-            >
-              <IslamicCrescent size={16} />
-              Al-Islam
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveGate("kemuhammadiyahan")}
-              className={cn(
-                "flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-extrabold transition-colors cursor-pointer",
-                activeGate === "kemuhammadiyahan"
-                  ? "bg-playmu-sage-dark text-white"
-                  : "text-playmu-navy/70"
-              )}
-            >
-              <SunIcon size={16} />
-              Kemuhammadiyahan
-            </button>
-          </div>
-        </div>
-
-        {/* Two Gates Grid */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {renderGateSection(
-            "al_islam",
-            "Gerbang Al-Islam",
-            "Al-Qur'an, Akidah, Akhlak & Fiqih Ibadah",
-            alIslamModules
-          )}
-          {renderGateSection(
-            "kemuhammadiyahan",
-            "Gerbang Kemuhammadiyahan",
-            "Sejarah, Tokoh, Amal Usaha & Kepribadian",
-            kemuhammadiyahanModules
-          )}
         </div>
       </main>
 
@@ -512,6 +550,31 @@ export function AdventureMap({ data }: AdventureMapProps) {
           </Link>
         )}
       </div>
+      {/* Modals Dashboard Siswa */}
+      <LinkClassModal
+        open={linkClassOpen}
+        onClose={() => setLinkClassOpen(false)}
+        sessionId={session.id}
+        studentName={session.student_name}
+        currentGrade={selectedGrade}
+        currentGate={activeGate}
+        linkedClassName={session.classes?.name}
+      />
+
+      <MaterialsModal
+        open={materialsOpen}
+        onClose={() => setMaterialsOpen(false)}
+        grade={selectedGrade}
+        gate={activeGate}
+        modules={activeGateModules}
+      />
+
+      <QuizHistoryModal
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        modules={activeGateModules}
+        submissions={gateSubmissions}
+      />
     </div>
   );
 }

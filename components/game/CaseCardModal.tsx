@@ -22,6 +22,7 @@ import {
   submitChallengeAnswer,
   unlockStudentBadge,
 } from "@/actions/student-actions";
+import { saveLocalSubmissionIfLocal } from "@/lib/local-progress";
 import type { Challenge, GateType, QuizOption } from "@/types/database";
 
 export interface CaseCardModalProps {
@@ -58,6 +59,13 @@ export function CaseCardModal({
       setCompleted(true);
 
       if (sessionId) {
+        saveLocalSubmissionIfLocal(sessionId, {
+          challenge_id: challenge.id,
+          is_correct: true,
+          attempt_count: 1,
+          earned_points: challenge.points_reward,
+          earned_xp: challenge.xp_reward,
+        });
         void submitChallengeAnswer(
           sessionId,
           challenge.id,

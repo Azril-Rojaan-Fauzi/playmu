@@ -4,51 +4,77 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  QrCode,
   ArrowRight,
   Sparkles,
   UserCheck,
   AlertCircle,
   ArrowLeft,
+  GraduationCap,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ArabesquePattern } from "@/components/decorations/ArabesquePattern";
 import { SunIcon } from "@/components/decorations/SunIcon";
-import { QrScannerModal } from "@/components/student/QrScannerModal";
-import { createOrResumeStudentSession } from "@/actions/student-actions";
+import { IslamicCrescent } from "@/components/decorations/IslamicCrescent";
+import { createLocalStudentSession } from "@/actions/student-actions";
+import type { GateType, GradeLevel } from "@/types/database";
 
-const STORAGE_KEY = "playmu_student_session";
+export const STUDENT_STORAGE_KEY = "playmu_student_session";
 
-interface StoredStudentSession {
+export interface StoredStudentSession {
   sessionId: string;
   studentName: string;
-  classCode: string;
-  className: string;
-  gradeLevel: string;
+  gradeLevel: GradeLevel;
+  initialGate: GateType;
+  classCode?: string;
+  className?: string;
 }
 
-export interface JoinClassClientProps {
-  initialCode?: string;
-}
+const GRADES: { value: GradeLevel; label: string; desc: string }[] = [
+  { value: "VII", label: "Kelas VII", desc: "Tingkat 1" },
+  { value: "VIII", label: "Kelas VIII", desc: "Tingkat 2" },
+  { value: "IX", label: "Kelas IX", desc: "Tingkat 3" },
+];
 
-export function JoinClassClient({ initialCode = "" }: JoinClassClientProps) {
+const GATES: {
+  value: GateType;
+  title: string;
+  subtitle: string;
+}[] = [
+  {
+    value: "al_islam",
+    title: "Gerbang Al-Islam",
+    subtitle: "Al-Qur'an, Akidah, Akhlak & Fiqih",
+  },
+  {
+    value: "kemuhammadiyahan",
+    title: "Gerbang Kemuhammadiyahan",
+    subtitle: "Sejarah, Tokoh & Amal Usaha",
+  },
+];
+
+export function JoinClassClient() {
   const router = useRouter();
   const [studentName, setStudentName] = useState("");
-  const [classCode, setClassCode] = useState(initialCode.toUpperCase().slice(0, 6));
+  const [selectedGrade, setSelectedGrade] = useState<GradeLevel>("VII");
+  const [selectedGate, setSelectedGate] = useState<GateType>("al_islam");
   const [savedSession, setSavedSession] = useState<StoredStudentSession | null>(null);
-  const [scannerOpen, setScannerOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Cek sesi sebelumnya di localStorage untuk Auto-Resume
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(STUDENT_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as StoredStudentSession;
-        if (parsed?.sessionId && parsed?.studentName && parsed?.classCode) {
-          setSavedSession(parsed);
+        if (parsed?.sessionId && parsed?.studentName) {
+          setSavedSession({
+            ...parsed,
+            gradeLevel: parsed.gradeLevel || "VII",
+            initialGate: parsed.initialGate || "al_islam",
+          });
         }
       }
     } catch {
@@ -56,22 +82,10 @@ export function JoinClassClient({ initialCode = "" }: JoinClassClientProps) {
     }
   }, []);
 
-  const persistSessionAndRedirect = (data: {
-    session: { id: string; student_name: string };
-    classRoom: { name: string; grade_level: string };
-    code: string;
-  }) => {
-    const payload: StoredStudentSession = {
-      sessionId: data.session.id,
-      studentName: data.session.student_name,
-      classCode: data.code,
-      className: data.classRoom.name,
-      gradeLevel: data.classRoom.grade_level,
-    };
-
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    // Simpan juga di cookie agar Server Component (/adventure) dapat membaca sesi
-    document.cookie = `playmu_session_id=${encodeURIComponent(data.session.id)}; path=/; max-age=604800; SameSite=Lax`;
+  const persistSessionAndRedirect = (payload: StoredStudentSession) => {
+    localStorage.setItem(STUDENT_STORAGE_KEY, JSON.stringify(payload));
+    document.cookie = `playmu_session_id=${encodeURIComponent(payload.sessionId)}; path=/; max-age=604800; SameSite=Lax`;
+    document.cookie = `playmu_initial_gate=${encodeURIComponent(payload.initialGate)}; path=/; max-age=604800; SameSite=Lax`;
     router.push("/adventure");
   };
 
@@ -80,35 +94,35 @@ export function JoinClassClient({ initialCode = "" }: JoinClassClientProps) {
     setError(null);
 
     const cleanName = studentName.trim();
-    const cleanCode = classCode.trim().toUpperCase();
-
     if (!cleanName) {
       setError("Tuliskan nama lengkapmu terlebih dahulu.");
-      return;
-    }
-    if (cleanCode.length < 4) {
-      setError("Masukkan 6 digit kode kelas dari gurumu.");
       return;
     }
 
     setLoading(true);
     try {
-      const res = await createOrResumeStudentSession(cleanCode, cleanName);
+      const res = await createLocalStudentSession(
+        cleanName,
+        selectedGrade,
+        selectedGate
+      );
       if (!res.success || !res.data) {
-        setError(res.error ?? "Gagal masuk ke kelas. Periksa kembali kode kelas.");
+        setError(res.error ?? "Gagal memulai sesi petualangan.");
         setLoading(false);
         return;
       }
 
       const resultData = res.data as {
         session: { id: string; student_name: string };
-        classRoom: { name: string; grade_level: string };
+        gradeLevel: GradeLevel;
+        initialGate: GateType;
       };
 
       persistSessionAndRedirect({
-        session: resultData.session,
-        classRoom: resultData.classRoom,
-        code: cleanCode,
+        sessionId: resultData.session.id,
+        studentName: resultData.session.student_name,
+        gradeLevel: resultData.gradeLevel,
+        initialGate: resultData.initialGate,
       });
     } catch {
       setError("Terjadi gangguan koneksi. Coba beberapa saat lagi.");
@@ -116,46 +130,17 @@ export function JoinClassClient({ initialCode = "" }: JoinClassClientProps) {
     }
   };
 
-  const handleResume = async () => {
+  const handleResume = () => {
     if (!savedSession) return;
-    setError(null);
     setLoading(true);
-
-    try {
-      const res = await createOrResumeStudentSession(
-        savedSession.classCode,
-        savedSession.studentName,
-      );
-      if (!res.success || !res.data) {
-        // Jika kelas sudah tidak aktif, bersihkan sesi lama
-        localStorage.removeItem(STORAGE_KEY);
-        setSavedSession(null);
-        setError(res.error ?? "Sesi sebelumnya sudah tidak aktif. Silakan masuk ulang.");
-        setLoading(false);
-        return;
-      }
-
-      const resultData = res.data as {
-        session: { id: string; student_name: string };
-        classRoom: { name: string; grade_level: string };
-      };
-
-      persistSessionAndRedirect({
-        session: resultData.session,
-        classRoom: resultData.classRoom,
-        code: savedSession.classCode,
-      });
-    } catch {
-      setError("Gagal melanjutkan sesi. Coba periksa koneksimu.");
-      setLoading(false);
-    }
+    persistSessionAndRedirect(savedSession);
   };
 
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center bg-playmu-cream px-4 py-10 text-playmu-navy">
       <ArabesquePattern className="fixed inset-0 h-full w-full text-playmu-navy opacity-20" />
 
-      <div className="relative z-10 w-full max-w-md space-y-5">
+      <div className="relative z-10 w-full max-w-lg space-y-5">
         {/* Back link */}
         <Link
           href="/"
@@ -171,10 +156,10 @@ export function JoinClassClient({ initialCode = "" }: JoinClassClientProps) {
             <SunIcon size={34} className="text-playmu-gold" />
           </div>
           <h1 className="text-2xl font-extrabold text-playmu-navy sm:text-3xl">
-            Masuk Petualangan
+            Mulai Petualangan
           </h1>
           <p className="mt-1.5 text-sm text-playmu-navy/75">
-            Masukkan namamu dan 6 digit kode kelas dari guru, tanpa perlu password!
+            Isi namamu, pilih jenjang kelas, dan tentukan gerbang belajar awalmu!
           </p>
         </div>
 
@@ -193,8 +178,11 @@ export function JoinClassClient({ initialCode = "" }: JoinClassClientProps) {
                   Lanjutkan petualangan sebagai {savedSession.studentName}?
                 </p>
                 <p className="text-xs text-playmu-navy/75">
-                  {savedSession.className} (Kelas {savedSession.gradeLevel}) • Kode:{" "}
-                  <span className="font-mono font-bold">{savedSession.classCode}</span>
+                  Kelas {savedSession.gradeLevel} &bull;{" "}
+                  {savedSession.initialGate === "kemuhammadiyahan"
+                    ? "Gerbang Kemuhammadiyahan"
+                    : "Gerbang Al-Islam"}
+                  {savedSession.className ? ` • ${savedSession.className}` : " • Mode Mandiri"}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button
@@ -210,7 +198,7 @@ export function JoinClassClient({ initialCode = "" }: JoinClassClientProps) {
                     variant="ghost"
                     size="sm"
                     onClick={() => {
-                      localStorage.removeItem(STORAGE_KEY);
+                      localStorage.removeItem(STUDENT_STORAGE_KEY);
                       setSavedSession(null);
                     }}
                   >
@@ -222,9 +210,9 @@ export function JoinClassClient({ initialCode = "" }: JoinClassClientProps) {
           </Card>
         )}
 
-        {/* Main Join Form */}
+        {/* Main Onboarding Form */}
         <Card variant="white" className="border-playmu-cream-dark shadow-md">
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-5">
             {error && (
               <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -232,12 +220,13 @@ export function JoinClassClient({ initialCode = "" }: JoinClassClientProps) {
               </div>
             )}
 
+            {/* 1. Nama Lengkap */}
             <div>
               <label
                 htmlFor="studentName"
                 className="mb-1.5 block text-sm font-bold text-playmu-navy"
               >
-                Nama Lengkapmu
+                1. Nama Lengkapmu
               </label>
               <input
                 id="studentName"
@@ -254,54 +243,99 @@ export function JoinClassClient({ initialCode = "" }: JoinClassClientProps) {
               />
             </div>
 
+            {/* 2. Pilihan Jenjang Kelas */}
             <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <label
-                  htmlFor="classCode"
-                  className="text-sm font-bold text-playmu-navy"
-                >
-                  Kode Akses Kelas (6 Digit)
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setScannerOpen(true)}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-playmu-sage-dark hover:underline cursor-pointer"
-                >
-                  <QrCode className="h-3.5 w-3.5" />
-                  Scan QR Code
-                </button>
+              <span className="mb-2 flex items-center gap-1.5 text-sm font-bold text-playmu-navy">
+                <GraduationCap className="h-4 w-4 text-playmu-navy/70" />
+                2. Pilih Jenjang Kelas
+              </span>
+              <div className="grid grid-cols-3 gap-2.5">
+                {GRADES.map((g) => {
+                  const active = selectedGrade === g.value;
+                  return (
+                    <button
+                      key={g.value}
+                      type="button"
+                      onClick={() => setSelectedGrade(g.value)}
+                      className={cn(
+                        "flex flex-col items-center justify-center rounded-xl border-2 px-3 py-3 text-center transition-all cursor-pointer",
+                        active
+                          ? "border-playmu-navy bg-playmu-navy text-white shadow-sm"
+                          : "border-playmu-sky-light bg-playmu-cream/40 text-playmu-navy hover:border-playmu-navy/40 hover:bg-white"
+                      )}
+                    >
+                      <span className="text-sm font-extrabold">{g.label}</span>
+                      <span
+                        className={cn(
+                          "text-[11px]",
+                          active ? "text-white/80" : "text-playmu-navy/60"
+                        )}
+                      >
+                        {g.desc}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-              <input
-                id="classCode"
-                type="text"
-                value={classCode}
-                onChange={(e) => setClassCode(e.target.value.toUpperCase())}
-                placeholder="Contoh: MUH7A2"
-                maxLength={6}
-                required
-                autoComplete="off"
-                spellCheck={false}
-                suppressHydrationWarning
-                className="h-12 w-full rounded-xl border-2 border-playmu-sky-light bg-playmu-cream/40 px-4 text-center font-mono text-xl font-extrabold tracking-[0.25em] text-playmu-navy uppercase placeholder:text-sm placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-playmu-navy/40 focus:border-playmu-navy focus:bg-white focus:outline-none transition-colors"
-              />
             </div>
 
-            <div className="pt-1 space-y-2.5">
+            {/* 3. Pilihan Portal / Gerbang Awal */}
+            <div>
+              <span className="mb-2 block text-sm font-bold text-playmu-navy">
+                3. Pilih Gerbang Belajar Awal
+              </span>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {GATES.map((gate) => {
+                  const active = selectedGate === gate.value;
+                  const isAlIslam = gate.value === "al_islam";
+                  return (
+                    <button
+                      key={gate.value}
+                      type="button"
+                      onClick={() => setSelectedGate(gate.value)}
+                      className={cn(
+                        "flex items-center gap-3 rounded-xl border-2 p-3 text-left transition-all cursor-pointer",
+                        active
+                          ? isAlIslam
+                            ? "border-playmu-navy bg-playmu-sky-light/50 shadow-sm"
+                            : "border-playmu-sage-dark bg-playmu-sage-soft/60 shadow-sm"
+                          : "border-playmu-sky-light bg-playmu-cream/30 hover:border-playmu-navy/30 hover:bg-white"
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl",
+                          isAlIslam ? "bg-playmu-navy" : "bg-playmu-sage-dark"
+                        )}
+                      >
+                        {isAlIslam ? (
+                          <IslamicCrescent size={22} className="text-playmu-gold" />
+                        ) : (
+                          <SunIcon size={24} className="text-playmu-gold" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-extrabold text-playmu-navy leading-tight">
+                          {gate.title}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-playmu-navy/70 leading-snug">
+                          {gate.subtitle}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="pt-1">
               <Button type="submit" variant="gold" size="lg" block loading={loading}>
                 <Sparkles className="h-5 w-5" />
-                <span>Masuk ke Petualangan</span>
+                <span>Mulai Petualangan</span>
               </Button>
-
-              <Button
-                type="button"
-                variant="sky"
-                size="md"
-                block
-                onClick={() => setScannerOpen(true)}
-              >
-                <QrCode className="h-5 w-5" />
-                <span>Scan QR Code dari Proyektor</span>
-              </Button>
+              <p className="mt-2.5 text-center text-[11px] text-playmu-navy/60">
+                Punya kode kelas dari guru? Kamu bisa menautkannya nanti di dalam dashboard!
+              </p>
             </div>
           </form>
         </Card>
@@ -316,17 +350,6 @@ export function JoinClassClient({ initialCode = "" }: JoinClassClientProps) {
           </Link>
         </p>
       </div>
-
-      {/* Modal QR Scanner */}
-      <QrScannerModal
-        open={scannerOpen}
-        onClose={() => setScannerOpen(false)}
-        onScanSuccess={(code) => {
-          setClassCode(code);
-          setScannerOpen(false);
-          setError(null);
-        }}
-      />
     </div>
   );
 }

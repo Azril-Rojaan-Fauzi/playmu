@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Plus,
-  QrCode,
+  Copy,
+  Check,
   Users,
   BookOpen,
   TrendingUp,
@@ -20,7 +21,6 @@ import { TeacherHeader } from "@/components/layout/TeacherHeader";
 import { signOutTeacher } from "@/actions/auth-actions";
 import { toggleClassStatus } from "@/actions/dashboard-actions";
 import CreateClassModal from "@/components/teacher/CreateClassModal";
-import ProjectorQRModal from "@/components/teacher/ProjectorQRModal";
 import type { Teacher } from "@/types/database";
 
 /* ------------------------------------------------------------------ */
@@ -61,7 +61,17 @@ export default function TeacherDashboardClient({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [qrClass, setQrClass] = useState<ClassWithStudents | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleCopyCode = async (classId: string, code: string) => {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedId(classId);
+      setTimeout(() => setCopiedId((prev) => (prev === classId ? null : prev)), 2000);
+    } catch {
+      // Abaikan jika clipboard diblokir
+    }
+  };
 
   const handleSignOut = async () => {
     await signOutTeacher();
@@ -192,15 +202,24 @@ export default function TeacherDashboardClient({
                 </CardContent>
 
                 <CardFooter className="flex-wrap gap-2">
-                  {/* QR Button */}
+                  {/* Copy Code Button */}
                   <Button
                     variant="gold"
                     size="sm"
-                    onClick={() => setQrClass(cls)}
+                    onClick={() => handleCopyCode(cls.id, cls.access_code)}
                     disabled={!cls.is_active}
                   >
-                    <QrCode className="h-4 w-4" />
-                    Tampilkan QR
+                    {copiedId === cls.id ? (
+                      <>
+                        <Check className="h-4 w-4" />
+                        Tersalin!
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-4 w-4" />
+                        Salin Kode
+                      </>
+                    )}
                   </Button>
                   {/* Detail */}
                   <Button
@@ -236,12 +255,6 @@ export default function TeacherDashboardClient({
         open={showCreateModal}
         onClose={() => setShowCreateModal(false)}
       />
-      {qrClass && (
-        <ProjectorQRModal
-          classData={qrClass}
-          onClose={() => setQrClass(null)}
-        />
-      )}
     </div>
   );
 }

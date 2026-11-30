@@ -7,7 +7,8 @@ import {
   Trophy,
   Clock,
   Star,
-  QrCode,
+  Copy,
+  Check,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -16,7 +17,6 @@ import { TeacherHeader } from "@/components/layout/TeacherHeader";
 import { signOutTeacher } from "@/actions/auth-actions";
 import type { Teacher } from "@/types/database";
 import { useState } from "react";
-import ProjectorQRModal from "@/components/teacher/ProjectorQRModal";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -56,8 +56,18 @@ export default function ClassDetailClient({
   classData,
 }: ClassDetailClientProps) {
   const router = useRouter();
-  const [showQR, setShowQR] = useState(false);
+  const [copied, setCopied] = useState(false);
   const students = classData.student_sessions ?? [];
+
+  const handleCopyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(classData.access_code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Abaikan jika clipboard diblokir
+    }
+  };
 
   const handleSignOut = async () => {
     await signOutTeacher();
@@ -91,9 +101,18 @@ export default function ClassDetailClient({
             Dashboard
           </button>
           <div className="flex-1" />
-          <Button variant="gold" size="sm" onClick={() => setShowQR(true)}>
-            <QrCode className="h-4 w-4" />
-            Tampilkan QR
+          <Button variant="gold" size="sm" onClick={handleCopyCode}>
+            {copied ? (
+              <>
+                <Check className="h-4 w-4" />
+                Kode Tersalin!
+              </>
+            ) : (
+              <>
+                <Copy className="h-4 w-4" />
+                Salin Kode ({classData.access_code})
+              </>
+            )}
           </Button>
         </div>
 
@@ -200,11 +219,6 @@ export default function ClassDetailClient({
           )}
         </div>
       </main>
-
-      {/* QR Modal */}
-      {showQR && (
-        <ProjectorQRModal classData={classData} onClose={() => setShowQR(false)} />
-      )}
     </div>
   );
 }

@@ -23,6 +23,7 @@ import {
   submitChallengeAnswer,
   unlockStudentBadge,
 } from "@/actions/student-actions";
+import { saveLocalSubmissionIfLocal } from "@/lib/local-progress";
 import type { Challenge, GateType, QuizOption } from "@/types/database";
 
 export interface MysteryChestModalProps {
@@ -84,6 +85,13 @@ export function MysteryChestModal({
       // Hadiah poin ganda untuk Peti Misteri
       const bonusPoints = challenge.points_reward * 2;
       if (sessionId) {
+        saveLocalSubmissionIfLocal(sessionId, {
+          challenge_id: challenge.id,
+          is_correct: true,
+          attempt_count: 1,
+          earned_points: bonusPoints,
+          earned_xp: challenge.xp_reward,
+        });
         void submitChallengeAnswer(
           sessionId,
           challenge.id,

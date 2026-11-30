@@ -7,12 +7,13 @@ import { AdventureMap } from "@/components/adventure/AdventureMap";
 async function AdventureContent() {
   const cookieStore = await cookies();
   const sessionId = cookieStore.get("playmu_session_id")?.value;
+  const initialGate = cookieStore.get("playmu_initial_gate")?.value;
 
   if (!sessionId) {
     redirect("/join");
   }
 
-  const res = await getAdventureDashboardData(sessionId);
+  const res = await getAdventureDashboardData(sessionId, initialGate);
   if (!res.success || !res.data) {
     redirect("/join");
   }

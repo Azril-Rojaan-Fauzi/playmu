@@ -1,14 +1,25 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { decodeLocalSessionId, isLocalSessionId } from "@/lib/session-utils";
 import type {
   Challenge,
+  GateType,
+  GradeLevel,
   LearningModule,
   StudentBadge,
 } from "@/types/database";
 
 export interface ModuleWithChallenges extends LearningModule {
   challenges: Challenge[];
+}
+
+export interface SubmissionSummary {
+  challenge_id: string;
+  is_correct: boolean;
+  attempt_count: number;
+  earned_points: number;
+  completed_at: string;
 }
 
 export interface AdventureDashboardData {
@@ -18,7 +29,7 @@ export interface AdventureDashboardData {
     total_points: number;
     total_xp: number;
     current_level: number;
-    class_id: string;
+    class_id: string | null;
     classes: {
       id: string;
       name: string;
@@ -27,41 +38,46 @@ export interface AdventureDashboardData {
     } | null;
     student_badges: StudentBadge[];
   };
+  preferredGrade: GradeLevel;
+  preferredGate: GateType;
+  isLocalMode: boolean;
   modules: ModuleWithChallenges[];
   completedChallengeIds: string[];
+  submissions: SubmissionSummary[];
 }
 
 export async function getAdventureDashboardData(
-  sessionId: string
+  sessionId: string,
+  cookieGate?: string
 ): Promise<{ success: boolean; data?: AdventureDashboardData; error?: string }> {
   if (!sessionId) {
     return { success: false, error: "Sesi siswa tidak ditemukan." };
   }
 
   const supabase = await createClient();
+  const localMode = isLocalSessionId(sessionId);
 
-  let sessionData: any = null;
+  let sessionData: AdventureDashboardData["session"];
+  let preferredGrade: GradeLevel = "VII";
+  let preferredGate: GateType =
+    cookieGate === "kemuhammadiyahan" ? "kemuhammadiyahan" : "al_islam";
 
-  if (sessionId.startsWith("demo_session_")) {
-    const raw = sessionId.replace("demo_session_", "");
-    let studentName = "Siswa Demo";
-    try {
-      studentName = Buffer.from(raw, "base64url").toString("utf-8") || "Siswa Demo";
-    } catch {}
+  if (localMode) {
+    const decoded = decodeLocalSessionId(sessionId);
+    preferredGrade = decoded.gradeLevel;
+    preferredGate =
+      cookieGate === "kemuhammadiyahan" || cookieGate === "al_islam"
+        ? cookieGate
+        : decoded.initialGate;
 
     sessionData = {
       id: sessionId,
-      student_name: studentName,
+      student_name: decoded.studentName,
       total_points: 0,
       total_xp: 0,
       current_level: 1,
-      class_id: "demo-class-vii",
-      classes: {
-        id: "demo-class-vii",
-        name: "Kelas VII-A PAI & Kemuhammadiyahan",
-        grade_level: "VII",
-        access_code: "DEMO7A",
-      },
+      class_id: null,
+      classes: null,
       student_badges: [],
     };
   } else {
@@ -96,7 +112,25 @@ export async function getAdventureDashboardData(
     if (sessionError || !sData) {
       return { success: false, error: "Sesi siswa tidak valid atau sudah berakhir." };
     }
-    sessionData = sData;
+
+    const cls = Array.isArray(sData.classes)
+      ? (sData.classes[0] ?? null)
+      : sData.classes;
+
+    if (cls?.grade_level && ["VII", "VIII", "IX"].includes(cls.grade_level)) {
+      preferredGrade = cls.grade_level as GradeLevel;
+    }
+
+    sessionData = {
+      id: sData.id,
+      student_name: sData.student_name,
+      total_points: sData.total_points,
+      total_xp: sData.total_xp,
+      current_level: sData.current_level,
+      class_id: sData.class_id,
+      classes: cls,
+      student_badges: (sData.student_badges ?? []) as StudentBadge[],
+    };
   }
 
   // 2. Ambil seluruh modul pembelajaran terurut
@@ -119,15 +153,20 @@ export async function getAdventureDashboardData(
     return { success: false, error: challengesError.message };
   }
 
-  // 4. Ambil riwayat jawaban benar milik siswa
-  const { data: submissionsData } = await supabase
-    .from("student_submissions")
-    .select("challenge_id")
-    .eq("student_session_id", sessionId)
-    .eq("is_correct", true);
+  // 4. Ambil riwayat jawaban milik siswa (jika bukan sesi lokal)
+  let submissions: SubmissionSummary[] = [];
+  if (!localMode) {
+    const { data: submissionsData } = await supabase
+      .from("student_submissions")
+      .select("challenge_id, is_correct, attempt_count, earned_points, completed_at")
+      .eq("student_session_id", sessionId)
+      .order("completed_at", { ascending: false });
+
+    submissions = (submissionsData ?? []) as SubmissionSummary[];
+  }
 
   const completedSet = new Set(
-    (submissionsData ?? []).map((s) => s.challenge_id)
+    submissions.filter((s) => s.is_correct).map((s) => s.challenge_id)
   );
 
   // Gabungkan tantangan ke dalam masing-masing modul
@@ -146,15 +185,13 @@ export async function getAdventureDashboardData(
   return {
     success: true,
     data: {
-      session: {
-        ...sessionData,
-        classes: Array.isArray(sessionData.classes)
-          ? (sessionData.classes[0] ?? null)
-          : sessionData.classes,
-        student_badges: sessionData.student_badges ?? [],
-      },
+      session: sessionData,
+      preferredGrade,
+      preferredGate,
+      isLocalMode: localMode,
       modules,
       completedChallengeIds: Array.from(completedSet),
+      submissions,
     },
   };
 }

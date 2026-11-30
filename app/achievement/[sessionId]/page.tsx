@@ -2,22 +2,19 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { createClient } from '@/lib/supabase/server';
+import { decodeLocalSessionId, isLocalSessionId } from '@/lib/session-utils';
 import AchievementContent from '@/components/achievement/AchievementContent';
 
 /**
  * Server-side data fetch for a student session's achievement data.
  */
 async function getAchievementData(sessionId: string) {
-  if (sessionId.startsWith("demo_session_")) {
-    const raw = sessionId.replace("demo_session_", "");
-    let sName = "Siswa Demo";
-    try {
-      sName = Buffer.from(raw, "base64url").toString("utf-8") || "Siswa Demo";
-    } catch {}
+  if (isLocalSessionId(sessionId)) {
+    const decoded = decodeLocalSessionId(sessionId);
 
     return {
       session: {
-        student_name: sName,
+        student_name: decoded.studentName,
         total_points: 120,
         total_xp: 180,
         current_level: 2,

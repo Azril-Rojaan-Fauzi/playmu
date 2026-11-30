@@ -28,6 +28,7 @@ import { MarkdownRenderer } from "@/components/module/MarkdownRenderer";
 import { useAudio } from "@/context/AudioContext";
 import { playUnlockSound, playWrongSound } from "@/lib/sound";
 import { submitChallengeAnswer } from "@/actions/student-actions";
+import { saveLocalSubmissionIfLocal } from "@/lib/local-progress";
 import type { Challenge, QuizOption } from "@/types/database";
 
 export interface AccuracyQuizRunnerProps {
@@ -107,6 +108,13 @@ export function AccuracyQuizRunner({
 
       // Catat total percobaan (attempt_count) ke Supabase
       if (sessionId) {
+        saveLocalSubmissionIfLocal(sessionId, {
+          challenge_id: currentChallenge.id,
+          is_correct: true,
+          attempt_count: nextAttempt,
+          earned_points: currentChallenge.points_reward,
+          earned_xp: currentChallenge.xp_reward,
+        });
         void submitChallengeAnswer(
           sessionId,
           currentChallenge.id,
