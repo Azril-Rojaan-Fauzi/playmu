@@ -247,16 +247,6 @@ export function MysteryChestModal({
                       <span>Lanjut Petualangan</span>
                       <ArrowRight className="h-4 w-4" />
                     </Button>
-                    <Button
-                      variant="outline"
-                      size="md"
-                      block
-                      onClick={() =>
-                        router.push(`/achievement/${sessionId}`)
-                      }
-                    >
-                      Lihat Lencana
-                    </Button>
                   </div>
                 )}
               </div>

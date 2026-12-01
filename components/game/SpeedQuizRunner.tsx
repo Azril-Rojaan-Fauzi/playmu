@@ -189,18 +189,10 @@ export function SpeedQuizRunner({
         </div>
 
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Button
-            variant="gold"
-            size="lg"
-            block
-            onClick={() => router.push(`/achievement/${sessionId}`)}
-          >
-            <span>Lihat Halaman Pencapaian</span>
-            <ArrowRight className="h-5 w-5" />
-          </Button>
           <Link href="/adventure" className="w-full">
-            <Button variant="outline" size="lg" block>
-              Kembali ke Peta
+            <Button variant="gold" size="lg" block>
+              <span>Kembali ke Peta</span>
+              <ArrowRight className="h-5 w-5" />
             </Button>
           </Link>
         </div>

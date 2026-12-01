@@ -7,27 +7,27 @@ import {
   BookOpen,
   CheckCircle2,
   Clock,
-  Compass,
   Gamepad2,
   Gift,
   Heart,
   KeyRound,
   Lock,
+  Palette,
   ScrollText,
-  Sparkles,
   Swords,
   Target,
   Trophy,
-  Award,
   Navigation,
   Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StudentHeader } from "@/components/layout/StudentHeader";
+import { MuslimAvatar } from "@/components/avatar/MuslimAvatar";
+import { loadAvatarConfig, saveAvatarConfig } from "@/lib/avatar-storage";
+import { DEFAULT_AVATAR_CONFIG, type MuslimAvatarConfig } from "@/types/avatar";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { ProgressBar } from "@/components/ui/ProgressBar";
 import { ArabesquePattern } from "@/components/decorations/ArabesquePattern";
 import { IslamicCrescent } from "@/components/decorations/IslamicCrescent";
 import { LanternIcon } from "@/components/decorations/LanternIcon";
@@ -40,6 +40,10 @@ const LinkClassModal = dynamic(
 );
 const MaterialsModal = dynamic(
   () => import("@/components/adventure/MaterialsModal").then((m) => m.MaterialsModal),
+  { ssr: false }
+);
+const AvatarCustomizerModal = dynamic(
+  () => import("@/components/avatar/AvatarCustomizerModal").then((m) => m.AvatarCustomizerModal),
   { ssr: false }
 );
 import type {
@@ -110,6 +114,19 @@ export function AdventureMap({ data }: AdventureMapProps) {
   );
   const [linkClassOpen, setLinkClassOpen] = useState(false);
   const [materialsOpen, setMaterialsOpen] = useState(false);
+  const [avatarModalOpen, setAvatarModalOpen] = useState(false);
+  const [avatarConfig, setAvatarConfig] = useState<MuslimAvatarConfig>(
+    DEFAULT_AVATAR_CONFIG
+  );
+
+  useEffect(() => {
+    setAvatarConfig(loadAvatarConfig(session.id));
+  }, [session.id]);
+
+  const handleSaveAvatar = (nextConfig: MuslimAvatarConfig) => {
+    setAvatarConfig(nextConfig);
+    saveAvatarConfig(nextConfig, session.id);
+  };
 
   const nodeRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -121,15 +138,6 @@ export function AdventureMap({ data }: AdventureMapProps) {
       ),
     [modules, selectedGrade, activeGate]
   );
-
-  // Hitung total progres keseluruhan di kelas & portal terpilih
-  const { totalChallenges, completedCount, progressPct } = useMemo(() => {
-    const allChallenges = activeGateModules.flatMap((m) => m.challenges);
-    const total = allChallenges.length;
-    const done = allChallenges.filter((c) => completedSet.has(c.id)).length;
-    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-    return { totalChallenges: total, completedCount: done, progressPct: pct };
-  }, [activeGateModules, completedSet]);
 
   // Cari misi aktif berikutnya untuk fitur Smart Guided Path
   const nextMission = useMemo(() => {
@@ -460,32 +468,27 @@ export function AdventureMap({ data }: AdventureMapProps) {
               </div>
             </div>
 
-            <div className="flex flex-col gap-3 sm:min-w-[260px]">
-              <div className="flex items-center justify-between text-xs font-bold text-playmu-navy">
-                <span className="flex items-center gap-1.5">
-                  <Compass className="h-4 w-4 text-playmu-sage-dark" />
-                  Progres Kelas {selectedGrade}
-                </span>
-                <span>
-                  {completedCount}/{totalChallenges} Misi ({progressPct}%)
-                </span>
-              </div>
-              <ProgressBar value={progressPct} size="lg" showLabel />
-
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <Link
-                  href="/adventure/achievements"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-playmu-navy hover:text-playmu-gold-dark transition-colors"
-                >
-                  <Award className="h-4 w-4 text-playmu-gold-dark" />
-                  <span>
-                    Lencana Saya ({session.student_badges.length}/5)
+            {/* Panel Kanan: Custom Avatar Muslim Siswa */}
+            <div className="flex items-center gap-4 rounded-2xl border border-playmu-cream-dark bg-playmu-cream/45 p-3.5 sm:min-w-[260px]">
+              <MuslimAvatar config={avatarConfig} size="lg" />
+              <div className="flex flex-1 flex-col items-start gap-2 min-w-0">
+                <div>
+                  <p className="text-xs font-extrabold text-playmu-navy">
+                    Avatar Petualang
+                  </p>
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-playmu-gold-dark">
+                    <Trophy className="h-3.5 w-3.5" />
+                    {displayPoints} Poin
                   </span>
-                </Link>
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-playmu-gold-dark">
-                  <Trophy className="h-3.5 w-3.5" />
-                  {displayPoints} Poin
-                </span>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setAvatarModalOpen(true)}
+                >
+                  <Palette className="h-3.5 w-3.5" />
+                  <span>Ganti Avatar</span>
+                </Button>
               </div>
             </div>
           </div>
@@ -678,8 +681,8 @@ export function AdventureMap({ data }: AdventureMapProps) {
       </main>
 
       {/* Smart Guided Path Floating Button */}
-      <div className="fixed bottom-5 right-5 z-30">
-        {nextMission ? (
+      {nextMission && (
+        <div className="fixed bottom-5 right-5 z-30">
           <Button
             variant="gold"
             size="lg"
@@ -689,19 +692,8 @@ export function AdventureMap({ data }: AdventureMapProps) {
             <Navigation className="h-5 w-5" />
             <span>Lanjut Misi Berikutnya</span>
           </Button>
-        ) : (
-          <Link href="/adventure/achievements">
-            <Button
-              variant="sage"
-              size="lg"
-              className="shadow-xl ring-2 ring-white"
-            >
-              <Sparkles className="h-5 w-5" />
-              <span>Lihat Prestasi Kelas {selectedGrade}</span>
-            </Button>
-          </Link>
-        )}
-      </div>
+        </div>
+      )}
       {/* Modals Dashboard Siswa */}
       <LinkClassModal
         open={linkClassOpen}
@@ -719,6 +711,13 @@ export function AdventureMap({ data }: AdventureMapProps) {
         grade={selectedGrade}
         gate={activeGate}
         modules={activeGateModules}
+      />
+
+      <AvatarCustomizerModal
+        open={avatarModalOpen}
+        onClose={() => setAvatarModalOpen(false)}
+        config={avatarConfig}
+        onSave={handleSaveAvatar}
       />
     </div>
   );

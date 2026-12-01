@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Flame, Flag, Lock, Sparkles, XCircle } from "lucide-react";
+import { MuslimAvatar } from "@/components/avatar/MuslimAvatar";
 import { IslamicCrescent } from "@/components/decorations/IslamicCrescent";
-import { LanternIcon } from "@/components/decorations/LanternIcon";
 import { SunIcon } from "@/components/decorations/SunIcon";
+import { loadAvatarConfig } from "@/lib/avatar-storage";
+import { DEFAULT_AVATAR_CONFIG, type MuslimAvatarConfig } from "@/types/avatar";
 import { cn } from "@/lib/utils";
 import type { GateType } from "@/types/database";
 import type { QuizAttemptAnswer } from "@/types/quiz";
@@ -29,6 +31,13 @@ export function IslamicJourneyPath({
   const isAlIslam = gate === "al_islam";
   const activeNodeRef = useRef<HTMLDivElement | null>(null);
   const midpointIndex = totalSteps >= 4 ? Math.floor(totalSteps / 2) - 1 : -1;
+  const [avatarConfig, setAvatarConfig] = useState<MuslimAvatarConfig>(
+    DEFAULT_AVATAR_CONFIG
+  );
+
+  useEffect(() => {
+    setAvatarConfig(loadAvatarConfig());
+  }, []);
 
   useEffect(() => {
     if (activeNodeRef.current) {
@@ -125,12 +134,13 @@ export function IslamicJourneyPath({
                     waveClass
                   )}
                 >
-                  {/* Floating Lantern above active stone */}
+                  {/* Floating Student Avatar above active stone */}
                   {isActive && (
-                    <div className="absolute -top-6 z-20 flex flex-col items-center animate-bounce">
-                      <LanternIcon
-                        size={20}
-                        className="text-playmu-gold-dark drop-shadow-xs"
+                    <div className="absolute -top-8 z-20 flex flex-col items-center animate-bounce">
+                      <MuslimAvatar
+                        config={avatarConfig}
+                        size="xs"
+                        className="h-8 w-8 border-playmu-gold-dark shadow-md"
                       />
                     </div>
                   )}
