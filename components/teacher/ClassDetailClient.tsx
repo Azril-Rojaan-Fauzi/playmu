@@ -9,6 +9,7 @@ import {
   Star,
   Copy,
   Check,
+  FileSpreadsheet,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -95,6 +96,14 @@ export default function ClassDetailClient({
             Dashboard
           </button>
           <div className="flex-1" />
+          <Button
+            variant="sky"
+            size="sm"
+            onClick={() => router.push(`/teacher/class/${classData.id}/reports`)}
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+            Rekapitulasi &amp; Ekspor Nilai
+          </Button>
           <Button variant="gold" size="sm" onClick={handleCopyCode}>
             {copied ? (
               <>

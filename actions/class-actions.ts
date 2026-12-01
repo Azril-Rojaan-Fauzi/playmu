@@ -177,3 +177,61 @@ export async function getClassDetail(classId: string): Promise<ClassActionResult
     },
   };
 }
+
+export async function getClassReportData(classId: string): Promise<ClassActionResult> {
+  const supabase = await createClient();
+
+  const { data: classData, error } = await supabase
+    .from("classes")
+    .select(`
+      *,
+      student_sessions (
+        id,
+        student_name,
+        total_points,
+        total_xp,
+        current_level,
+        last_active_at,
+        created_at,
+        student_submissions (
+          id,
+          challenge_id,
+          is_correct,
+          attempt_count,
+          earned_points,
+          completed_at
+        )
+      )
+    `)
+    .eq("id", classId)
+    .single();
+
+  if (error || !classData) {
+    return { success: false, error: error?.message ?? "Kelas tidak ditemukan." };
+  }
+
+  const { data: modulesData } = await supabase
+    .from("learning_modules")
+    .select(`
+      id,
+      title,
+      gate,
+      grade_level,
+      challenges (
+        id,
+        question,
+        challenge_type,
+        points_reward
+      )
+    `)
+    .eq("grade_level", classData.grade_level)
+    .order("order_index", { ascending: true });
+
+  return {
+    success: true,
+    data: {
+      classData,
+      modules: modulesData ?? [],
+    },
+  };
+}
