@@ -630,7 +630,10 @@ export function AdventureMap({ data }: AdventureMapProps) {
                     </div>
 
                     <div className="mt-4 flex items-center justify-between gap-2 border-t border-playmu-cream-dark pt-3">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-playmu-navy/55">
+                      <span
+                        suppressHydrationWarning
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-playmu-navy/55"
+                      >
                         <Clock className="h-3 w-3" />
                         {new Date(attempt.completed_at).toLocaleDateString(
                           "id-ID",
@@ -638,6 +641,7 @@ export function AdventureMap({ data }: AdventureMapProps) {
                             day: "numeric",
                             month: "short",
                             year: "numeric",
+                            timeZone: "Asia/Jakarta",
                           }
                         )}
                       </span>
