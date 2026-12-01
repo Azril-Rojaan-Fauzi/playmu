@@ -152,6 +152,17 @@ export async function createTeacherQuiz(
     });
   }
 
+  const totalPoints = input.questions.reduce(
+    (sum, q) => sum + (Number(q.points) || 0),
+    0
+  );
+  if (totalPoints > 100) {
+    return {
+      success: false,
+      error: `Total poin seluruh soal tidak boleh melebihi 100 (saat ini: ${totalPoints}).`,
+    };
+  }
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = supabase as any;
 
@@ -459,12 +470,14 @@ export async function submitTeacherQuizAttempt(input: {
     return { success: true, data: existingRows[0] as TeacherQuizAttempt };
   }
 
+  const clampedScore = Math.min(100, Math.max(0, Math.round(input.score)));
+
   const { data, error } = await db
     .from("teacher_quiz_attempts")
     .insert({
       quiz_id: input.quizId,
       student_name: cleanName,
-      score: input.score,
+      score: clampedScore,
       correct_count: input.correctCount,
       total_questions: input.totalQuestions,
       duration_seconds: Math.max(1, Math.round(input.durationSeconds)),

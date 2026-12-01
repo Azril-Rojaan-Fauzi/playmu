@@ -73,12 +73,38 @@ export default function CreateQuizModal({ open, onClose }: CreateQuizModalProps)
     );
   };
 
+  const totalPoints = questions.reduce((sum, q) => sum + (Number(q.points) || 0), 0);
+
+  const distributePointsEvenly = () => {
+    if (questions.length === 0) return;
+    const base = Math.floor(100 / questions.length);
+    const remainder = 100 % questions.length;
+    setQuestions((prev) =>
+      prev.map((q, idx) => ({
+        ...q,
+        points: base + (idx < remainder ? 1 : 0),
+      }))
+    );
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
     if (!title.trim()) {
       setError("Judul quiz wajib diisi.");
+      return;
+    }
+
+    if (totalPoints > 100) {
+      setError(
+        `Total poin seluruh soal tidak boleh melebihi 100 (saat ini: ${totalPoints}). Gunakan tombol "Bagi Rata 100" atau sesuaikan poin tiap soal.`
+      );
+      return;
+    }
+
+    if (totalPoints <= 0) {
+      setError("Total poin seluruh soal harus lebih dari 0.");
       return;
     }
 
@@ -300,22 +326,54 @@ export default function CreateQuizModal({ open, onClose }: CreateQuizModalProps)
 
         {/* Daftar Soal Quiz */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-extrabold text-playmu-navy">
-              Daftar Soal ({questions.length} Soal)
-            </h3>
-            <Button
-              type="button"
-              variant="sky"
-              size="sm"
-              onClick={() =>
-                setQuestions((prev) => [...prev, createEmptyQuestion()])
-              }
-            >
-              <Plus className="h-4 w-4" />
-              Tambah Soal
-            </Button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-extrabold text-playmu-navy">
+                Daftar Soal ({questions.length} Soal)
+              </h3>
+              <span
+                className={cn(
+                  "rounded-full px-2.5 py-0.5 text-[11px] font-extrabold",
+                  totalPoints === 100
+                    ? "bg-playmu-sage-soft text-playmu-sage-dark"
+                    : totalPoints > 100
+                      ? "bg-red-100 text-red-700"
+                      : "bg-amber-100 text-amber-800"
+                )}
+              >
+                Total Poin: {totalPoints}/100
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {totalPoints !== 100 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={distributePointsEvenly}
+                >
+                  Bagi Rata 100
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="sky"
+                size="sm"
+                onClick={() =>
+                  setQuestions((prev) => [...prev, createEmptyQuestion()])
+                }
+              >
+                <Plus className="h-4 w-4" />
+                Tambah Soal
+              </Button>
+            </div>
           </div>
+
+          {totalPoints > 100 && (
+            <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+              Total poin melebihi 100 ({totalPoints}/100). Kurangi poin per soal atau klik &ldquo;Bagi Rata 100&rdquo;.
+            </p>
+          )}
 
           {questions.map((q, qIdx) => (
             <div
@@ -331,13 +389,13 @@ export default function CreateQuizModal({ open, onClose }: CreateQuizModalProps)
                     Poin:
                     <input
                       type="number"
-                      min={5}
+                      min={1}
                       max={100}
-                      step={5}
+                      step={1}
                       value={q.points}
                       onChange={(e) =>
                         updateQuestion(qIdx, {
-                          points: Number(e.target.value) || 20,
+                          points: Math.max(1, Math.min(100, Number(e.target.value) || 1)),
                         })
                       }
                       className="ml-1.5 w-14 rounded-lg border border-playmu-sky-light px-2 py-0.5 text-center text-xs font-bold"

@@ -60,6 +60,7 @@ export default function TeacherQuizRunner({
   } | null>(null);
 
   const [score, setScore] = useState(existingAttempt?.score ?? 0);
+  const [rawPoints, setRawPoints] = useState(0);
   const [correctCount, setCorrectCount] = useState(
     existingAttempt?.correct_count ?? 0
   );
@@ -141,12 +142,19 @@ export default function TeacherQuizRunner({
     return () => clearInterval(timer);
   }, [isSpeedMode, isFinished, feedback, currentQuestion, timeLeft, answers]);
 
+  const totalMaxPoints = questions.reduce((sum, q) => sum + (q.points || 20), 0);
+
   const handleSelectOption = (opt: QuizOption) => {
     if (feedback !== null || !currentQuestion) return;
 
     const isCorrect = Boolean(opt.is_correct);
-    const speedBonus = isSpeedMode && isCorrect ? Math.round(timeLeft / 2) : 0;
-    const earned = isCorrect ? (currentQuestion.points || 20) + speedBonus : 0;
+    const questionPoints = isCorrect ? currentQuestion.points || 20 : 0;
+    const nextRawPoints = rawPoints + questionPoints;
+    const nextScore =
+      totalMaxPoints > 0
+        ? Math.min(100, Math.round((nextRawPoints / totalMaxPoints) * 100))
+        : 0;
+    const earned = Math.max(0, nextScore - score);
 
     if (isCorrect) {
       playCorrectSound();
@@ -154,7 +162,6 @@ export default function TeacherQuizRunner({
       playWrongSound();
     }
 
-    const nextScore = score + earned;
     const nextCorrect = isCorrect ? correctCount + 1 : correctCount;
     const nextAnswers: QuizAttemptAnswer[] = [
       ...answers,
@@ -166,6 +173,7 @@ export default function TeacherQuizRunner({
     ];
 
     setSelectedId(opt.id);
+    setRawPoints(nextRawPoints);
     setScore(nextScore);
     setCorrectCount(nextCorrect);
     setAnswers(nextAnswers);
