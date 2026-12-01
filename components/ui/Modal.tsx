@@ -62,35 +62,36 @@ export function Modal({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      onClick={(e) => {
-        if (e.target === overlayRef.current) onClose();
-      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4"
     >
       {/* backdrop */}
-      <div className="absolute inset-0 bg-playmu-navy/40 backdrop-blur-sm animate-in fade-in duration-200" />
+      <div
+        onClick={onClose}
+        className="fixed inset-0 bg-playmu-navy/40 backdrop-blur-sm animate-in fade-in duration-200"
+      />
 
       {/* panel */}
       <div
         className={cn(
-          "relative z-10 w-full rounded-2xl bg-white p-6 shadow-xl",
+          "relative z-10 flex w-full max-h-[90dvh] flex-col overflow-hidden rounded-2xl bg-white shadow-xl",
           "animate-in zoom-in-95 fade-in duration-200",
           maxWidth,
           className,
         )}
       >
-        {/* header */}
+        {/* sticky header */}
         {(title || !hideClose) && (
-          <div className="mb-4 flex items-center justify-between">
+          <div className="flex shrink-0 items-center justify-between border-b border-playmu-cream-dark/70 px-5 py-4">
             {title && (
-              <h2 className="text-lg font-bold text-playmu-navy">
+              <h2 className="text-base font-bold text-playmu-navy sm:text-lg">
                 {title}
               </h2>
             )}
             {!hideClose && (
               <button
+                type="button"
                 onClick={onClose}
-                className="ml-auto rounded-lg p-1.5 text-playmu-navy/60 hover:bg-playmu-sky-light hover:text-playmu-navy transition-colors"
+                className="ml-auto rounded-lg p-1.5 text-playmu-navy/60 hover:bg-playmu-sky-light hover:text-playmu-navy transition-colors cursor-pointer"
                 aria-label="Tutup"
               >
                 <X className="h-5 w-5" />
@@ -99,8 +100,10 @@ export function Modal({
           </div>
         )}
 
-        {/* body */}
-        {children}
+        {/* scrollable body */}
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+          {children}
+        </div>
       </div>
     </div>
   );
