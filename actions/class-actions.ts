@@ -140,15 +140,40 @@ export async function getClassDetail(classId: string): Promise<ClassActionResult
         total_xp,
         current_level,
         last_active_at,
-        created_at
+        created_at,
+        student_submissions (
+          id,
+          challenge_id,
+          is_correct,
+          attempt_count,
+          earned_points,
+          completed_at
+        )
       )
     `)
     .eq("id", classId)
     .single();
 
-  if (error) {
-    return { success: false, error: error.message };
+  if (error || !data) {
+    return { success: false, error: error?.message ?? "Kelas tidak ditemukan." };
   }
 
-  return { success: true, data };
+  // Hitung total tantangan pada jenjang kelas ini untuk kalkulasi progres & selesai misi
+  const { data: modulesData } = await supabase
+    .from("learning_modules")
+    .select("id, challenges(id)")
+    .eq("grade_level", data.grade_level);
+
+  const totalChallenges = (modulesData ?? []).reduce(
+    (sum, mod) => sum + (Array.isArray(mod.challenges) ? mod.challenges.length : 0),
+    0
+  );
+
+  return {
+    success: true,
+    data: {
+      ...data,
+      totalChallenges,
+    },
+  };
 }

@@ -17,20 +17,13 @@ import { TeacherHeader } from "@/components/layout/TeacherHeader";
 import { signOutTeacher } from "@/actions/auth-actions";
 import type { Teacher } from "@/types/database";
 import { useState } from "react";
+import LiveClassroomRadar, {
+  type RadarStudentSession,
+} from "@/components/teacher/LiveClassroomRadar";
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
-
-interface StudentSession {
-  id: string;
-  student_name: string;
-  total_points: number;
-  total_xp: number;
-  current_level: number;
-  last_active_at: string;
-  created_at: string;
-}
 
 interface ClassData {
   id: string;
@@ -39,7 +32,8 @@ interface ClassData {
   access_code: string;
   is_active: boolean;
   created_at: string;
-  student_sessions: StudentSession[];
+  totalChallenges?: number;
+  student_sessions: RadarStudentSession[];
 }
 
 interface ClassDetailClientProps {
@@ -153,6 +147,13 @@ export default function ClassDetailClient({
             </div>
           </CardContent>
         </Card>
+
+        {/* Live Classroom Radar (Real-time) */}
+        <LiveClassroomRadar
+          classId={classData.id}
+          initialStudents={students}
+          totalChallenges={classData.totalChallenges ?? 0}
+        />
 
         {/* Student Table */}
         <div>
