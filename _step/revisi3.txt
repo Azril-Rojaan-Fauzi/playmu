@@ -1,0 +1,43 @@
+# Revisi 3 — Custom Avatar Muslim & Penghapusan Fitur Achievement
+
+Lakukan perubahan berikut pada aplikasi PlayMU (Next.js App Router + TypeScript + Tailwind CSS):
+
+## 1. Hapus Fitur Achievement
+- Hapus halaman dan komponen achievement:
+  - `app/achievement/[sessionId]/page.tsx` (folder `app/achievement`)
+  - `components/achievement/AchievementContent.tsx` (folder `components/achievement`)
+  - Hapus seluruh link atau tombol yang mengarah ke `/adventure/achievements` atau `/achievement/...` di `components/adventure/AdventureMap.tsx` (termasuk di bagian banner kanan dan tombol floating bawah jika tidak ada misi berikutnya).
+  - Pastikan tidak ada referensi atau import yang rusak ke file achievement yang dihapus.
+
+## 2. Buat Sistem Custom Avatar Muslim (Gaya Quizizz, SVG Modular Berlapis)
+Buat komponen avatar SVG berlapis yang ringan (`components/avatar/MuslimAvatar.tsx`) beserta tipe/konfigurasi (`types/avatar.ts` atau di dalam modul avatar) dan modal kustomisasi (`components/avatar/AvatarCustomizerModal.tsx`) dengan item terkurasi bertema Muslim:
+
+### Opsi Karakter & Item:
+- **Gender / Karakter Dasar:**
+  - `ikhwan` (Laki-laki)
+  - `akhwat` (Perempuan)
+  - Pilihan warna kulit dasar (misal: cerah, sawo matang, cokelat hangat).
+- **Laki-laki (Ikhwan):**
+  - **Kepala:** Kopiah, Peci (hitam/putih), Sorban.
+  - **Badan / Atasan:** Baju Koko dengan beberapa pilihan warna (misal: putih, navy, biru langit, krem, sage/hijau).
+  - **Bawahan:** Sarung dengan beberapa pilihan warna/motif garis sederhana (misal: navy, hijau zamrud, maroon, cokelat, hitam).
+- **Perempuan (Akhwat):**
+  - **Kepala:** Kerudung dengan beberapa gaya berbeda (misal: bergo/instan, segiempat rapi, pashmina) dan pilihan warna serasi.
+  - **Baju / Atasan:** Gamis atau Baju Muslim (tunik) dengan beberapa pilihan warna.
+  - **Bawahan:** Rok panjang dengan beberapa pilihan warna (menyesuaikan tampilan gamis/baju muslim).
+
+### Penyimpanan & Integrasi:
+- Simpan konfigurasi avatar siswa di `localStorage` (berdasarkan `session.id` atau kunci `playmu_avatar_config`) agar langsung tersimpan dan tetap muncul saat halaman dimuat ulang tanpa memerlukan migrasi database.
+- Tampilkan avatar siswa yang sudah dikustomisasi tersebut juga pada:
+  1. **Panel kanan banner dashboard siswa** (`AdventureMap.tsx`, lihat poin 3).
+  2. **Peta Perjalanan Quiz (`components/game/IslamicJourneyPath.tsx`)** sebagai ikon/penanda karakter siswa di pos aktif atau header perjalanan.
+
+## 3. Ubah Panel Kanan Banner Dashboard Siswa (`components/adventure/AdventureMap.tsx` baris 463–490)
+- Pada `components/adventure/AdventureMap.tsx`, ganti isi `div` sebelah kanan di banner status petualang (baris 463–490 yang sebelumnya menampilkan `Progres Kelas`, `ProgressBar`, link `Lencana Saya`, dan poin) menjadi **Kartu Preview & Tombol Custom Avatar Siswa**:
+  - Tampilkan avatar Muslim siswa saat ini (`<MuslimAvatar />`) dengan ukuran yang jelas dan rapi.
+  - Tampilkan total poin siswa (`{displayPoints} Poin`) secara ringkas di dekat avatar.
+  - Sediakan tombol **Ganti / Ubah Avatar** yang membuka `AvatarCustomizerModal` agar siswa bisa langsung memilih karakter Ikhwan/Akhwat, penutup kepala, baju, bawahan, dan warnanya.
+
+## 4. Verifikasi
+- Pastikan seluruh teks UI berbahasa Indonesia dan tidak ada *hydration mismatch* (misal pembacaan `localStorage` avatar dilakukan di `useEffect` dengan state default aman saat SSR).
+- Jalankan `npm run build` (atau `npm.cmd run build` di Windows) dan pastikan tidak ada error TypeScript maupun build.
