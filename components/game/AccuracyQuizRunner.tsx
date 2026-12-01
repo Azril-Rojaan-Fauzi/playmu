@@ -27,8 +27,7 @@ import { LanternIcon } from "@/components/decorations/LanternIcon";
 import { MarkdownRenderer } from "@/components/module/MarkdownRenderer";
 import { useAudio } from "@/context/AudioContext";
 import { playUnlockSound, playWrongSound } from "@/lib/sound";
-import { submitChallengeAnswer } from "@/actions/student-actions";
-import { saveLocalSubmissionIfLocal } from "@/lib/local-progress";
+import { submitChallengeWithRetry } from "@/lib/resilient-sync";
 import type { Challenge, QuizOption } from "@/types/database";
 
 export interface AccuracyQuizRunnerProps {
@@ -106,16 +105,9 @@ export function AccuracyQuizRunner({
           "MasyaAllah, tepat sekali! Gembok tantangan berhasil dibuka."
       );
 
-      // Catat total percobaan (attempt_count) ke Supabase
+      // Catat total percobaan (attempt_count) ke Supabase dengan retry offline-resilient
       if (sessionId) {
-        saveLocalSubmissionIfLocal(sessionId, {
-          challenge_id: currentChallenge.id,
-          is_correct: true,
-          attempt_count: nextAttempt,
-          earned_points: currentChallenge.points_reward,
-          earned_xp: currentChallenge.xp_reward,
-        });
-        void submitChallengeAnswer(
+        void submitChallengeWithRetry(
           sessionId,
           currentChallenge.id,
           true,

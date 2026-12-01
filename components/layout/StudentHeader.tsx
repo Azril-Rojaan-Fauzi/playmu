@@ -7,6 +7,10 @@ import { Star, Zap, Wifi, WifiOff, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAudio } from "@/context/AudioContext";
 import { playTapSound } from "@/lib/sound";
+import {
+  flushPendingSubmissions,
+  registerResilientSyncListener,
+} from "@/lib/resilient-sync";
 
 /* ------------------------------------------------------------------ */
 /*  StudentHeader — Nama, Jenjang, XP, Poin, koneksi                   */
@@ -36,7 +40,13 @@ export function StudentHeader({
   const { sfxEnabled, toggleSfx } = useAudio();
 
   useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
+    registerResilientSyncListener();
+    const update = () => {
+      setOnline(navigator.onLine);
+      if (navigator.onLine) {
+        void flushPendingSubmissions();
+      }
+    };
     window.addEventListener("online", update);
     window.addEventListener("offline", update);
     update();

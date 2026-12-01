@@ -21,8 +21,7 @@ import { Badge } from "@/components/ui/Badge";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { useAudio } from "@/context/AudioContext";
 import { playCorrectSound, playWrongSound } from "@/lib/sound";
-import { submitChallengeAnswer } from "@/actions/student-actions";
-import { saveLocalSubmissionIfLocal } from "@/lib/local-progress";
+import { submitChallengeWithRetry } from "@/lib/resilient-sync";
 import type { Challenge, QuizOption } from "@/types/database";
 
 const QUESTION_SECONDS = 25;
@@ -87,16 +86,9 @@ export function SpeedQuizRunner({
         explanation: "Waktu habis! Ayo lanjut ke soal berikutnya.",
       });
 
-      // Sinkronisasi optimistik ke Supabase di latar belakang
+      // Sinkronisasi optimistik ke Supabase di latar belakang dengan retry
       if (sessionId) {
-        saveLocalSubmissionIfLocal(sessionId, {
-          challenge_id: currentChallenge.id,
-          is_correct: false,
-          attempt_count: 1,
-          earned_points: 0,
-          earned_xp: 0,
-        });
-        void submitChallengeAnswer(
+        void submitChallengeWithRetry(
           sessionId,
           currentChallenge.id,
           false,
@@ -144,14 +136,7 @@ export function SpeedQuizRunner({
 
     // Optimistic sync ke Supabase tanpa menahan transisi UI
     if (sessionId) {
-      saveLocalSubmissionIfLocal(sessionId, {
-        challenge_id: currentChallenge.id,
-        is_correct: isCorrect,
-        attempt_count: 1,
-        earned_points: earnedPoints,
-        earned_xp: earnedXp,
-      });
-      void submitChallengeAnswer(
+      void submitChallengeWithRetry(
         sessionId,
         currentChallenge.id,
         isCorrect,
