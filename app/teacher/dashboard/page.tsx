@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getCurrentTeacher } from "@/actions/auth-actions";
 import { getTeacherClasses } from "@/actions/class-actions";
 import { getTeacherDashboardStats } from "@/actions/dashboard-actions";
 import TeacherDashboardClient from "@/components/teacher/TeacherDashboardClient";
 
 async function DashboardContent() {
+  await connection();
   const teacher = await getCurrentTeacher();
   if (!teacher) {
     redirect("/teacher/login");

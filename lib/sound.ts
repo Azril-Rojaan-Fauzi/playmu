@@ -1,5 +1,7 @@
 "use client";
 
+export const SFX_STORAGE_KEY = "playmu_sfx_enabled";
+
 /**
  * Generator efek suara ringan berbasis Web Audio API
  * agar tidak bergantung pada file MP3 eksternal.
@@ -12,6 +14,8 @@ function playTone(
 ) {
   if (typeof window === "undefined") return;
   try {
+    if (localStorage.getItem(SFX_STORAGE_KEY) === "false") return;
+
     const AudioContextClass =
       window.AudioContext ||
       (window as unknown as { webkitAudioContext: typeof AudioContext })
@@ -42,6 +46,10 @@ function playTone(
   }
 }
 
+export function playTapSound() {
+  playTone([220, 160], 0.045, "triangle", 0.08);
+}
+
 export function playCorrectSound() {
   playTone([523.25, 659.25, 783.99], 0.12, "triangle", 0.18);
 }
@@ -52,4 +60,8 @@ export function playWrongSound() {
 
 export function playUnlockSound() {
   playTone([440, 554.37, 659.25, 880], 0.12, "sine", 0.16);
+}
+
+export function playTriumphSound() {
+  playTone([523.25, 659.25, 783.99, 1046.5], 0.16, "triangle", 0.18);
 }

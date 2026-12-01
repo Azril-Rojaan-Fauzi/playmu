@@ -72,6 +72,14 @@ export async function signUpTeacher(
     return { success: false, error: error.message };
   }
 
+  if (!data.session) {
+    return {
+      success: false,
+      error:
+        "Akun berhasil dibuat, namun butuh konfirmasi email terlebih dahulu. Cek inbox email Anda atau matikan 'Confirm email' di Supabase Dashboard.",
+    };
+  }
+
   revalidatePath("/teacher", "layout");
   return {
     success: true,
@@ -108,7 +116,30 @@ export async function getCurrentTeacher() {
     .from("teachers")
     .select("*")
     .eq("id", user.id)
-    .single();
+    .maybeSingle();
 
-  return teacher;
+  if (teacher) return teacher;
+
+  // Fallback jika user sudah terautentikasi namun baris di tabel teachers belum ada
+  const meta = user.user_metadata as { full_name?: string; school_name?: string } | undefined;
+  const { data: created } = await supabase
+    .from("teachers")
+    .upsert({
+      id: user.id,
+      email: user.email ?? "",
+      full_name: meta?.full_name || "Guru PlayMU",
+      school_name: meta?.school_name || null,
+    })
+    .select("*")
+    .maybeSingle();
+
+  return (
+    created ?? {
+      id: user.id,
+      email: user.email ?? "",
+      full_name: meta?.full_name || "Guru PlayMU",
+      school_name: meta?.school_name || null,
+      created_at: user.created_at ?? "",
+    }
+  );
 }

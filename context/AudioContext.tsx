@@ -4,10 +4,12 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
+import { SFX_STORAGE_KEY } from "@/lib/sound";
 
 /* ------------------------------------------------------------------ */
 /*  AudioContext — SFX & background music toggle                       */
@@ -30,7 +32,26 @@ export function AudioProvider({ children }: { children: ReactNode }) {
   const [sfxEnabled, setSfxEnabled] = useState(true);
   const [musicEnabled, setMusicEnabled] = useState(false); // off by default
 
-  const toggleSfx = useCallback(() => setSfxEnabled((v) => !v), []);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(SFX_STORAGE_KEY);
+      if (saved === "false") setSfxEnabled(false);
+    } catch {
+      // Abaikan
+    }
+  }, []);
+
+  const toggleSfx = useCallback(() => {
+    setSfxEnabled((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SFX_STORAGE_KEY, String(next));
+      } catch {
+        // Abaikan
+      }
+      return next;
+    });
+  }, []);
   const toggleMusic = useCallback(() => setMusicEnabled((v) => !v), []);
 
   const playSfx = useCallback(

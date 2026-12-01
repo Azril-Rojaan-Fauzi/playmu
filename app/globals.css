@@ -20,11 +20,42 @@
   --foreground: #28445A;
 }
 
+html,
 body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
   min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Smooth cross-document & SPA View Transitions */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: fade-out-soft 180ms ease-out both;
+}
+
+::view-transition-new(root) {
+  animation: fade-in-slide 220ms ease-out both;
+}
+
+@keyframes fade-out-soft {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes fade-in-slide {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes gentle-shake {

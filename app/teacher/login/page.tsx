@@ -50,8 +50,7 @@ export default function TeacherLoginPage() {
         );
       }
 
-      router.push("/teacher/dashboard");
-      router.refresh();
+      window.location.assign("/teacher/dashboard");
     } catch {
       setError("Terjadi kesalahan koneksi. Silakan coba lagi.");
       setLoading(false);
@@ -94,6 +93,7 @@ export default function TeacherLoginPage() {
         <div className="grid grid-cols-2 gap-2 rounded-2xl bg-white/80 p-1.5 shadow-sm border border-playmu-cream-dark">
           <button
             type="button"
+            suppressHydrationWarning
             onClick={() => {
               setMode("login");
               setError(null);
@@ -110,6 +110,7 @@ export default function TeacherLoginPage() {
           </button>
           <button
             type="button"
+            suppressHydrationWarning
             onClick={() => {
               setMode("register");
               setError(null);
@@ -157,6 +158,7 @@ export default function TeacherLoginPage() {
                     name="fullName"
                     type="text"
                     required
+                    suppressHydrationWarning
                     placeholder="Contoh: Ust. Budi Santoso, S.Pd.I"
                     className="h-11 w-full rounded-xl border-2 border-playmu-sky-light bg-playmu-cream/40 px-3.5 text-sm font-medium text-playmu-navy placeholder:text-playmu-navy/40 focus:border-playmu-navy focus:bg-white focus:outline-none"
                   />
@@ -173,6 +175,7 @@ export default function TeacherLoginPage() {
                     id="schoolName"
                     name="schoolName"
                     type="text"
+                    suppressHydrationWarning
                     placeholder="Contoh: SMP Muhammadiyah 1"
                     className="h-11 w-full rounded-xl border-2 border-playmu-sky-light bg-playmu-cream/40 px-3.5 text-sm font-medium text-playmu-navy placeholder:text-playmu-navy/40 focus:border-playmu-navy focus:bg-white focus:outline-none"
                   />
@@ -192,6 +195,7 @@ export default function TeacherLoginPage() {
                 name="email"
                 type="email"
                 required
+                suppressHydrationWarning
                 placeholder="guru@sekolah.sch.id"
                 className="h-11 w-full rounded-xl border-2 border-playmu-sky-light bg-playmu-cream/40 px-3.5 text-sm font-medium text-playmu-navy placeholder:text-playmu-navy/40 focus:border-playmu-navy focus:bg-white focus:outline-none"
               />
@@ -210,6 +214,7 @@ export default function TeacherLoginPage() {
                 type="password"
                 required
                 minLength={6}
+                suppressHydrationWarning
                 placeholder="Minimal 6 karakter"
                 className="h-11 w-full rounded-xl border-2 border-playmu-sky-light bg-playmu-cream/40 px-3.5 text-sm font-medium text-playmu-navy placeholder:text-playmu-navy/40 focus:border-playmu-navy focus:bg-white focus:outline-none"
               />
@@ -237,7 +242,7 @@ export default function TeacherLoginPage() {
             href="/join"
             className="font-bold text-playmu-navy underline hover:text-playmu-gold-dark"
           >
-            Masuk dengan Kode Kelas
+            Mulai Petualangan Siswa
           </Link>
         </p>
       </div>

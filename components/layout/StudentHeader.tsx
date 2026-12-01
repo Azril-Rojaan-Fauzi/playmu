@@ -3,8 +3,10 @@
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/Badge";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { Star, Zap, Wifi, WifiOff } from "lucide-react";
+import { Star, Zap, Wifi, WifiOff, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useAudio } from "@/context/AudioContext";
+import { playTapSound } from "@/lib/sound";
 
 /* ------------------------------------------------------------------ */
 /*  StudentHeader — Nama, Jenjang, XP, Poin, koneksi                   */
@@ -31,6 +33,7 @@ export function StudentHeader({
   className,
 }: StudentHeaderProps) {
   const [online, setOnline] = useState(true);
+  const { sfxEnabled, toggleSfx } = useAudio();
 
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
@@ -92,6 +95,27 @@ export function StudentHeader({
       >
         {online ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
       </div>
+
+      {/* Sound SFX Toggle (48x48 thumb-friendly target) */}
+      <button
+        type="button"
+        onClick={() => {
+          toggleSfx();
+          if (!sfxEnabled) {
+            setTimeout(() => playTapSound(), 20);
+          }
+        }}
+        aria-label={sfxEnabled ? "Matikan efek suara" : "Nyalakan efek suara"}
+        title={sfxEnabled ? "Suara Aktif (Klik untuk bisukan)" : "Suara Dibisukan"}
+        className={cn(
+          "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border transition-all active:scale-95 cursor-pointer",
+          sfxEnabled
+            ? "border-playmu-sky-light bg-playmu-sky-light/40 text-playmu-navy hover:bg-playmu-sky-light"
+            : "border-slate-200 bg-slate-100 text-slate-400 hover:text-slate-600"
+        )}
+      >
+        {sfxEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+      </button>
     </header>
   );
 }

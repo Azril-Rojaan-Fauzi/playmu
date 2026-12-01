@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getCurrentTeacher } from "@/actions/auth-actions";
 import CmsClient from "@/components/teacher/cms/CmsClient";
 
 async function CmsContent() {
+  await connection();
   const teacher = await getCurrentTeacher();
   if (!teacher) {
     redirect("/teacher/login");

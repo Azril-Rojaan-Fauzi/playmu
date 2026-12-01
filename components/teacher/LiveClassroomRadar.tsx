@@ -93,8 +93,8 @@ function evaluateStudentRadar(
       }
     }
 
-    // 2. Tidak berpindah aktivitas > 3 menit
-    if (!isStuck) {
+    // 2. Tidak berpindah aktivitas > 3 menit (hanya dicek di client setelah mount)
+    if (!isStuck && nowMs > 0) {
       const lastActiveMs = new Date(student.last_active_at).getTime();
       if (!Number.isNaN(lastActiveMs) && nowMs - lastActiveMs > STUCK_IDLE_MS) {
         isStuck = true;
@@ -119,7 +119,7 @@ export default function LiveClassroomRadar({
 }: LiveClassroomRadarProps) {
   const [students, setStudents] = useState<RadarStudentSession[]>(initialStudents);
   const [isConnected, setIsConnected] = useState(false);
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [nowMs, setNowMs] = useState(0);
 
   // Sinkronkan jika props initialStudents berubah (mis. router.refresh)
   useEffect(() => {
@@ -128,6 +128,7 @@ export default function LiveClassroomRadar({
 
   // Tick tiap 15 detik agar deteksi idle > 3 menit akurat secara real-time
   useEffect(() => {
+    setNowMs(Date.now());
     const timer = setInterval(() => setNowMs(Date.now()), 15_000);
     return () => clearInterval(timer);
   }, []);

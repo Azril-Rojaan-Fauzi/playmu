@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getCurrentTeacher } from "@/actions/auth-actions";
 import { getClassReportData } from "@/actions/class-actions";
 import ClassReportsClient from "@/components/teacher/ClassReportsClient";
@@ -9,6 +10,7 @@ async function ClassReportsContent({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await connection();
   const { id } = await params;
   const teacher = await getCurrentTeacher();
   if (!teacher) {
