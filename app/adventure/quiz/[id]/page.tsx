@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getStudentQuizById } from "@/actions/quiz-actions";
 import { getStudentSession } from "@/actions/student-actions";
 import { decodeLocalSessionId, isLocalSessionId } from "@/lib/session-utils";
@@ -11,6 +12,7 @@ async function TeacherQuizContent({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await connection();
   const { id } = await params;
   const cookieStore = await cookies();
   const sessionId = cookieStore.get("playmu_session_id")?.value;

@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getAdventureDashboardData } from "@/actions/adventure-actions";
 import { AdventureMap } from "@/components/adventure/AdventureMap";
 
 async function AdventureContent() {
+  await connection();
   const cookieStore = await cookies();
   const sessionId = cookieStore.get("playmu_session_id")?.value;
   const initialGate = cookieStore.get("playmu_initial_gate")?.value;

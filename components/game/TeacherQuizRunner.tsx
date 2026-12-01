@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -16,8 +16,8 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { ProgressBar } from "@/components/ui/ProgressBar";
 import { ArabesquePattern } from "@/components/decorations/ArabesquePattern";
+import { IslamicJourneyPath } from "@/components/game/IslamicJourneyPath";
 import { submitTeacherQuizAttempt } from "@/actions/quiz-actions";
 import {
   playCorrectSound,
@@ -61,13 +61,17 @@ export default function TeacherQuizRunner({
 
   const [score, setScore] = useState(existingAttempt?.score ?? 0);
   const [rawPoints, setRawPoints] = useState(0);
+  const [streak, setStreak] = useState(0);
   const [correctCount, setCorrectCount] = useState(
     existingAttempt?.correct_count ?? 0
   );
   const [answers, setAnswers] = useState<QuizAttemptAnswer[]>(
     existingAttempt?.answers ?? []
   );
-  const [startedAt] = useState(() => Date.now());
+  const startedAtRef = useRef<number>(0);
+  useEffect(() => {
+    startedAtRef.current = Date.now();
+  }, []);
   const [durationSeconds, setDurationSeconds] = useState(
     existingAttempt?.duration_seconds ?? 0
   );
@@ -81,7 +85,9 @@ export default function TeacherQuizRunner({
       finalCorrect: number,
       finalAnswers: QuizAttemptAnswer[]
     ) => {
-      const elapsed = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+      const elapsed = startedAtRef.current
+        ? Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000))
+        : 1;
       setDurationSeconds(elapsed);
       setIsFinished(true);
       playTriumphSound();
@@ -96,7 +102,7 @@ export default function TeacherQuizRunner({
         answers: finalAnswers,
       });
     },
-    [quiz.id, studentName, questions.length, startedAt]
+    [quiz.id, studentName, questions.length]
   );
 
   const advanceQuestion = useCallback(
@@ -121,6 +127,7 @@ export default function TeacherQuizRunner({
 
     if (timeLeft <= 0) {
       playWrongSound();
+      setStreak(0);
       const timeoutAnswer: QuizAttemptAnswer = {
         question_id: currentQuestion.id,
         selected_id: null,
@@ -158,8 +165,10 @@ export default function TeacherQuizRunner({
 
     if (isCorrect) {
       playCorrectSound();
+      setStreak((s) => s + 1);
     } else {
       playWrongSound();
+      setStreak(0);
     }
 
     const nextCorrect = isCorrect ? correctCount + 1 : correctCount;
@@ -402,17 +411,33 @@ export default function TeacherQuizRunner({
           </span>
         </div>
 
-        {/* Progress & Timer */}
-        <Card variant="white" className="space-y-3">
+        {/* Peta Perjalanan Islami (Duolingo-style Path) */}
+        <IslamicJourneyPath
+          gate={quiz.gate}
+          totalSteps={questions.length}
+          currentIndex={currentIndex}
+          answers={answers}
+          streak={streak}
+          isStepAnswered={feedback !== null}
+        />
+
+        {/* Kartu Tantangan Pos Saat Ini */}
+        <Card
+          key={currentQuestion.id}
+          variant="white"
+          className="space-y-4 border-2 border-playmu-cream-dark shadow-md"
+        >
           <div className="flex items-center justify-between text-xs font-bold">
-            <span>
-              Soal {currentIndex + 1} dari {questions.length}
+            <span className="rounded-full bg-playmu-cream px-3 py-1 text-playmu-navy">
+              Pos #{currentIndex + 1} dari {questions.length}
             </span>
             {isSpeedMode && (
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 font-extrabold",
-                  timeLeft <= 5 ? "text-red-600 animate-pulse" : "text-playmu-navy"
+                  "inline-flex items-center gap-1 rounded-full px-3 py-1 font-extrabold",
+                  timeLeft <= 5
+                    ? "bg-red-100 text-red-600 animate-pulse"
+                    : "bg-playmu-sky-light/60 text-playmu-navy"
                 )}
               >
                 <Clock className="h-3.5 w-3.5" />
@@ -420,21 +445,16 @@ export default function TeacherQuizRunner({
               </span>
             )}
           </div>
-          <ProgressBar
-            value={currentIndex + (feedback ? 1 : 0)}
-            max={questions.length}
-            size="sm"
-          />
 
           {/* Question */}
-          <div className="pt-2">
+          <div>
             <h2 className="text-lg font-extrabold text-playmu-navy leading-snug">
               {currentQuestion.question}
             </h2>
           </div>
 
           {/* Options */}
-          <div className="space-y-2.5 pt-2">
+          <div className="space-y-2.5 pt-1">
             {currentQuestion.options.map((opt) => {
               const isSelected = selectedId === opt.id;
               const showResult = feedback !== null;
@@ -447,9 +467,9 @@ export default function TeacherQuizRunner({
                   disabled={showResult}
                   onClick={() => handleSelectOption(opt)}
                   className={cn(
-                    "flex w-full items-center gap-3 rounded-xl border-2 p-3.5 text-left text-sm font-semibold transition-all cursor-pointer",
+                    "flex w-full items-center gap-3 rounded-2xl border-2 border-b-4 p-3.5 text-left text-sm font-semibold transition-all cursor-pointer active:translate-y-0.5 active:border-b-2",
                     !showResult &&
-                      "border-playmu-sky-light bg-playmu-cream/30 hover:border-playmu-navy hover:bg-white",
+                      "border-playmu-sky-light bg-playmu-cream/35 hover:border-playmu-navy hover:bg-white",
                     showResult &&
                       isCorrectOpt &&
                       "border-playmu-sage-dark bg-playmu-sage-soft text-playmu-sage-dark",
@@ -463,7 +483,7 @@ export default function TeacherQuizRunner({
                       "border-slate-200 bg-slate-50 opacity-60"
                   )}
                 >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white border border-playmu-sky-light text-xs font-extrabold text-playmu-navy">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white border border-playmu-sky-light text-xs font-extrabold text-playmu-navy shadow-2xs">
                     {opt.id.toUpperCase()}
                   </span>
                   <span className="flex-1">{opt.text}</span>
@@ -478,9 +498,16 @@ export default function TeacherQuizRunner({
             })}
           </div>
 
-          {/* Feedback + Next Button */}
+          {/* Feedback + Checkpoint + Next Button */}
           {feedback && (
             <div className="pt-2 space-y-3">
+              {questions.length >= 4 &&
+                currentIndex + 1 === Math.floor(questions.length / 2) && (
+                  <div className="rounded-xl border border-playmu-gold bg-playmu-gold/15 px-3.5 py-2.5 text-xs font-bold text-playmu-navy">
+                    ✨ <strong>Pos Hikmah Tercapai!</strong> Setengah perjalanan sudah kamu lalui — teruskan semangatmu!
+                  </div>
+                )}
+
               <div
                 className={cn(
                   "rounded-xl border p-3 text-xs font-medium",
@@ -491,7 +518,7 @@ export default function TeacherQuizRunner({
               >
                 <p className="font-extrabold">
                   {feedback.isCorrect
-                    ? `Tepat sekali! +${feedback.earned} Poin`
+                    ? `Tepat sekali! +${feedback.earned} Poin${streak >= 2 ? ` (${streak}x beruntun!)` : ""}`
                     : "Belum tepat."}
                 </p>
                 {feedback.explanation && (
@@ -508,8 +535,8 @@ export default function TeacherQuizRunner({
                 >
                   <span>
                     {currentIndex + 1 >= questions.length
-                      ? "Lihat Hasil & Pesan Guru"
-                      : "Soal Berikutnya"}
+                      ? "Lihat Hasil & Gerbang Akhir"
+                      : "Lanjut ke Pos Berikutnya"}
                   </span>
                   <ArrowRight className="h-4 w-4" />
                 </Button>
