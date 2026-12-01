@@ -17,6 +17,8 @@ Instruksi Pengerjaan:
    - Checklist verifikasi paska peluncuran (*post-launch smoke test*).
 4. Jalankan perintah `npm run build` untuk memverifikasi bahwa build production bebas error tipe TypeScript atau linting.
 
+5. Menghapus akun demo guru dan siswa jika ada. dan menghapus materi serta quis yang ada
+
 Kriteria Selesai:
 - Build Next.js lolos sukses (`npm run build` exit code 0).
 - Panduan deployment di `DEPLOYMENT.md` jelas, runtut, dan siap dipakai untuk rilis publik.

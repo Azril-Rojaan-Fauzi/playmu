@@ -2,10 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { ArabesquePattern } from "@/components/decorations/ArabesquePattern";
 import { LanternIcon } from "@/components/decorations/LanternIcon";
 import BadgeGallery from "@/components/badges/BadgeGallery";
-import ConfettiOverlay from "@/components/ConfettiOverlay";
+
+const ConfettiOverlay = dynamic(() => import("@/components/ConfettiOverlay"), {
+  ssr: false,
+});
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Award, Star, Zap, Target, ArrowLeft, Home } from "lucide-react";

@@ -1,0 +1,16 @@
+{
+  "name": "PlayMU - The Islamic Learning Adventure",
+  "short_name": "PlayMU",
+  "description": "Platform pembelajaran PAI dan Kemuhammadiyahan interaktif berbasis gamifikasi dan petualangan untuk siswa SMP.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFF7E8",
+  "theme_color": "#28445A",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

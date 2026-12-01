@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   BookOpen,
   CheckCircle2,
@@ -27,10 +28,20 @@ import { ArabesquePattern } from "@/components/decorations/ArabesquePattern";
 import { IslamicCrescent } from "@/components/decorations/IslamicCrescent";
 import { LanternIcon } from "@/components/decorations/LanternIcon";
 import { SunIcon } from "@/components/decorations/SunIcon";
-import { LinkClassModal } from "@/components/adventure/LinkClassModal";
-import { MaterialsModal } from "@/components/adventure/MaterialsModal";
-import { QuizHistoryModal } from "@/components/adventure/QuizHistoryModal";
 import { getLocalSubmissions, type LocalSubmissionRecord } from "@/lib/local-progress";
+
+const LinkClassModal = dynamic(
+  () => import("@/components/adventure/LinkClassModal").then((m) => m.LinkClassModal),
+  { ssr: false }
+);
+const MaterialsModal = dynamic(
+  () => import("@/components/adventure/MaterialsModal").then((m) => m.MaterialsModal),
+  { ssr: false }
+);
+const QuizHistoryModal = dynamic(
+  () => import("@/components/adventure/QuizHistoryModal").then((m) => m.QuizHistoryModal),
+  { ssr: false }
+);
 import type {
   AdventureDashboardData,
   SubmissionSummary,
