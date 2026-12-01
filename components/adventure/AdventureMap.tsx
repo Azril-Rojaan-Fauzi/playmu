@@ -6,17 +6,21 @@ import dynamic from "next/dynamic";
 import {
   BookOpen,
   CheckCircle2,
+  Clock,
   Compass,
+  Gamepad2,
   Gift,
-  History,
+  Heart,
   KeyRound,
   Lock,
   ScrollText,
   Sparkles,
   Swords,
+  Target,
   Trophy,
   Award,
   Navigation,
+  Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { StudentHeader } from "@/components/layout/StudentHeader";
@@ -38,13 +42,8 @@ const MaterialsModal = dynamic(
   () => import("@/components/adventure/MaterialsModal").then((m) => m.MaterialsModal),
   { ssr: false }
 );
-const QuizHistoryModal = dynamic(
-  () => import("@/components/adventure/QuizHistoryModal").then((m) => m.QuizHistoryModal),
-  { ssr: false }
-);
 import type {
   AdventureDashboardData,
-  SubmissionSummary,
 } from "@/actions/adventure-actions";
 import type { GateType } from "@/types/database";
 
@@ -57,7 +56,7 @@ export function AdventureMap({ data }: AdventureMapProps) {
     session,
     modules,
     completedChallengeIds,
-    submissions,
+    teacherQuizAttempts,
     preferredGrade,
     preferredGate,
     isLocalMode,
@@ -70,17 +69,6 @@ export function AdventureMap({ data }: AdventureMapProps) {
     }
   }, [isLocalMode, session.id]);
 
-  const mergedSubmissions: SubmissionSummary[] = useMemo(() => {
-    if (!isLocalMode) return submissions;
-    return localSubs.map((s) => ({
-      challenge_id: s.challenge_id,
-      is_correct: s.is_correct,
-      attempt_count: s.attempt_count,
-      earned_points: s.earned_points,
-      completed_at: s.completed_at,
-    }));
-  }, [isLocalMode, submissions, localSubs]);
-
   const completedSet = useMemo(() => {
     const base = new Set(completedChallengeIds);
     if (isLocalMode) {
@@ -92,11 +80,16 @@ export function AdventureMap({ data }: AdventureMapProps) {
   }, [completedChallengeIds, isLocalMode, localSubs]);
 
   const displayPoints = useMemo(() => {
-    if (!isLocalMode) return session.total_points;
-    return localSubs
+    const quizPoints = teacherQuizAttempts.reduce(
+      (acc, a) => acc + (a.score || 0),
+      0
+    );
+    if (!isLocalMode) return session.total_points + quizPoints;
+    const localPoints = localSubs
       .filter((s) => s.is_correct)
       .reduce((acc, s) => acc + (s.earned_points || 0), 0);
-  }, [isLocalMode, session.total_points, localSubs]);
+    return localPoints + quizPoints;
+  }, [isLocalMode, session.total_points, localSubs, teacherQuizAttempts]);
 
   const displayXp = useMemo(() => {
     if (!isLocalMode) return session.total_xp;
@@ -117,7 +110,6 @@ export function AdventureMap({ data }: AdventureMapProps) {
   );
   const [linkClassOpen, setLinkClassOpen] = useState(false);
   const [materialsOpen, setMaterialsOpen] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
 
   const nodeRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
@@ -129,14 +121,6 @@ export function AdventureMap({ data }: AdventureMapProps) {
       ),
     [modules, selectedGrade, activeGate]
   );
-
-  // Filter riwayat kuis hanya untuk tantangan di kelas & portal yang dipilih
-  const gateSubmissions = useMemo(() => {
-    const allowedIds = new Set(
-      activeGateModules.flatMap((m) => m.challenges.map((c) => c.id))
-    );
-    return mergedSubmissions.filter((s) => allowedIds.has(s.challenge_id));
-  }, [activeGateModules, mergedSubmissions]);
 
   // Hitung total progres keseluruhan di kelas & portal terpilih
   const { totalChallenges, completedCount, progressPct } = useMemo(() => {
@@ -452,7 +436,7 @@ export function AdventureMap({ data }: AdventureMapProps) {
                 Selesaikan materi dan tantangan di Gerbang Al-Islam &amp; Kemuhammadiyahan.
               </p>
 
-              {/* Tombol Aksi Cepat Siswa: Kode Kelas, Materi, Riwayat Quiz */}
+              {/* Tombol Aksi Cepat Siswa: Kode Quiz & Materi */}
               <div className="flex flex-wrap items-center gap-2 pt-2">
                 <Button
                   variant={session.classes ? "outline" : "gold"}
@@ -472,15 +456,6 @@ export function AdventureMap({ data }: AdventureMapProps) {
                   <span>
                     Materi {activeGate === "al_islam" ? "Al-Islam" : "Kemuhammadiyahan"}
                   </span>
-                </Button>
-
-                <Button
-                  variant="sage"
-                  size="sm"
-                  onClick={() => setHistoryOpen(true)}
-                >
-                  <History className="h-4 w-4" />
-                  <span>Quiz Diikuti ({gateSubmissions.length})</span>
                 </Button>
               </div>
             </div>
@@ -515,6 +490,170 @@ export function AdventureMap({ data }: AdventureMapProps) {
             </div>
           </div>
         </Card>
+
+        {/* Daftar Quiz dari Guru yang Sudah Diikuti Siswa */}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="flex items-center gap-2 text-lg font-extrabold text-playmu-navy sm:text-xl">
+                <Gamepad2 className="h-5 w-5 text-playmu-gold-dark" />
+                <span>Quiz yang Diikuti</span>
+                <Badge variant="gold">{teacherQuizAttempts.length} Quiz</Badge>
+              </h2>
+              <p className="text-xs text-playmu-navy/70">
+                Riwayat quiz dari guru yang sudah kamu kerjakan
+              </p>
+            </div>
+          </div>
+
+          {teacherQuizAttempts.length === 0 ? (
+            <Card
+              variant="white"
+              className="border-2 border-dashed border-playmu-navy/20 bg-white/80 text-center"
+            >
+              <div className="mx-auto max-w-md space-y-3 py-4">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-playmu-sky-light text-playmu-navy">
+                  <KeyRound className="h-6 w-6" />
+                </div>
+                <p className="text-sm font-bold text-playmu-navy">
+                  Belum ada quiz yang diikuti
+                </p>
+                <p className="text-xs text-playmu-navy/65">
+                  Masukkan kode quiz dari gurumu untuk mulai mengerjakan quiz dan melihat hasilnya di sini.
+                </p>
+                <Button
+                  variant="gold"
+                  size="sm"
+                  onClick={() => setLinkClassOpen(true)}
+                >
+                  <KeyRound className="h-4 w-4" />
+                  <span>Masukkan Kode Quiz</span>
+                </Button>
+              </div>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {teacherQuizAttempts.map((attempt) => {
+                const quizInfo = attempt.quiz;
+                const accuracy =
+                  attempt.total_questions > 0
+                    ? Math.round(
+                        (attempt.correct_count / attempt.total_questions) * 100
+                      )
+                    : 0;
+                const isCepat = quizInfo?.game_mode === "siapa_cepat";
+                const gate = quizInfo?.gate ?? activeGate;
+                const gradeLevel = quizInfo?.grade_level ?? selectedGrade;
+
+                return (
+                  <Card
+                    key={attempt.id}
+                    variant="white"
+                    className="flex flex-col justify-between border-playmu-cream-dark shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge
+                            variant={gate === "al_islam" ? "sky" : "sage"}
+                          >
+                            {gate === "al_islam"
+                              ? "Al-Islam"
+                              : "Kemuhammadiyahan"}
+                          </Badge>
+                          <Badge variant="navy">
+                            Kelas {gradeLevel}
+                          </Badge>
+                        </div>
+                        <Badge variant={isCepat ? "gold" : "sage"}>
+                          {isCepat ? (
+                            <span className="inline-flex items-center gap-1">
+                              <Zap className="h-3 w-3" />
+                              Siapa Cepat
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1">
+                              <Target className="h-3 w-3" />
+                              Siapa Tepat
+                            </span>
+                          )}
+                        </Badge>
+                      </div>
+
+                      <div>
+                        <h3 className="text-base font-extrabold text-playmu-navy line-clamp-2">
+                          {quizInfo?.title ?? "Quiz PlayMu"}
+                        </h3>
+                        {quizInfo?.access_code && (
+                          <p className="mt-0.5 font-mono text-[11px] font-bold text-playmu-navy/55">
+                            Kode: {quizInfo.access_code}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 rounded-xl border border-playmu-cream-dark bg-playmu-cream/50 p-2.5 text-center">
+                        <div>
+                          <p className="text-[10px] font-bold uppercase text-playmu-navy/55">
+                            Skor
+                          </p>
+                          <p className="text-sm font-extrabold text-playmu-gold-dark">
+                            {attempt.score}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-bold uppercase text-playmu-navy/55">
+                            Benar
+                          </p>
+                          <p className="text-sm font-extrabold text-playmu-sage-dark">
+                            {attempt.correct_count}/{attempt.total_questions} ({accuracy}%)
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-[10px] font-bold uppercase text-playmu-navy/55">
+                            Durasi
+                          </p>
+                          <p className="text-sm font-extrabold text-playmu-navy">
+                            {attempt.duration_seconds} dtk
+                          </p>
+                        </div>
+                      </div>
+
+                      {quizInfo?.motivation_message && (
+                        <div className="rounded-xl border border-playmu-gold/30 bg-playmu-gold/10 px-3 py-2 text-xs text-playmu-navy/85">
+                          <span className="inline-flex items-center gap-1 font-bold text-playmu-gold-dark">
+                            <Heart className="h-3 w-3" />
+                            Pesan Guru:
+                          </span>{" "}
+                          &ldquo;{quizInfo.motivation_message}&rdquo;
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-playmu-cream-dark pt-3">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-playmu-navy/55">
+                        <Clock className="h-3 w-3" />
+                        {new Date(attempt.completed_at).toLocaleDateString(
+                          "id-ID",
+                          {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          }
+                        )}
+                      </span>
+                      <Link
+                        href={`/adventure/quiz/${attempt.quiz_id}`}
+                        className="inline-flex items-center gap-1 rounded-lg bg-playmu-navy px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-playmu-navy-dark"
+                      >
+                        <span>Lihat Detail Soal →</span>
+                      </Link>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </section>
 
         {/* Hanya tampilkan Gerbang/Portal yang dipilih siswa */}
         <div>
@@ -576,13 +715,6 @@ export function AdventureMap({ data }: AdventureMapProps) {
         grade={selectedGrade}
         gate={activeGate}
         modules={activeGateModules}
-      />
-
-      <QuizHistoryModal
-        open={historyOpen}
-        onClose={() => setHistoryOpen(false)}
-        modules={activeGateModules}
-        submissions={gateSubmissions}
       />
     </div>
   );

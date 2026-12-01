@@ -22,6 +22,26 @@ export interface SubmissionSummary {
   completed_at: string;
 }
 
+export interface StudentQuizHistoryItem {
+  id: string;
+  quiz_id: string;
+  student_name: string;
+  score: number;
+  correct_count: number;
+  total_questions: number;
+  duration_seconds: number;
+  completed_at: string;
+  quiz: {
+    id: string;
+    title: string;
+    grade_level: GradeLevel;
+    gate: GateType;
+    game_mode: string;
+    motivation_message: string;
+    access_code: string;
+  } | null;
+}
+
 export interface AdventureDashboardData {
   session: {
     id: string;
@@ -44,6 +64,7 @@ export interface AdventureDashboardData {
   modules: ModuleWithChallenges[];
   completedChallengeIds: string[];
   submissions: SubmissionSummary[];
+  teacherQuizAttempts: StudentQuizHistoryItem[];
 }
 
 export async function getAdventureDashboardData(
@@ -182,6 +203,61 @@ export async function getAdventureDashboardData(
     challenges: challengesByModule.get(mod.id) ?? [],
   }));
 
+  // 5. Ambil riwayat quiz guru yang sudah diikuti oleh siswa ini (dari teacher_quiz_attempts)
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = supabase as any;
+  const { data: quizAttemptsRaw } = await db
+    .from("teacher_quiz_attempts")
+    .select(
+      `
+      id,
+      quiz_id,
+      student_name,
+      score,
+      correct_count,
+      total_questions,
+      duration_seconds,
+      completed_at,
+      teacher_quizzes (
+        id,
+        title,
+        grade_level,
+        gate,
+        game_mode,
+        motivation_message,
+        access_code
+      )
+    `
+    )
+    .ilike("student_name", sessionData.student_name.trim())
+    .order("completed_at", { ascending: false });
+
+  const teacherQuizAttempts: StudentQuizHistoryItem[] = (
+    (quizAttemptsRaw ?? []) as Array<{
+      id: string;
+      quiz_id: string;
+      student_name: string;
+      score: number;
+      correct_count: number;
+      total_questions: number;
+      duration_seconds: number;
+      completed_at: string;
+      teacher_quizzes: StudentQuizHistoryItem["quiz"] | StudentQuizHistoryItem["quiz"][];
+    }>
+  ).map((row) => ({
+    id: row.id,
+    quiz_id: row.quiz_id,
+    student_name: row.student_name,
+    score: row.score,
+    correct_count: row.correct_count,
+    total_questions: row.total_questions,
+    duration_seconds: row.duration_seconds,
+    completed_at: row.completed_at,
+    quiz: Array.isArray(row.teacher_quizzes)
+      ? (row.teacher_quizzes[0] ?? null)
+      : (row.teacher_quizzes ?? null),
+  }));
+
   return {
     success: true,
     data: {
@@ -192,6 +268,7 @@ export async function getAdventureDashboardData(
       modules,
       completedChallengeIds: Array.from(completedSet),
       submissions,
+      teacherQuizAttempts,
     },
   };
 }

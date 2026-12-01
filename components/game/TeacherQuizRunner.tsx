@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   Clock,
   HeartHandshake,
-  RotateCcw,
   Target,
   Trophy,
   XCircle,
@@ -30,6 +29,7 @@ import type { QuizOption } from "@/types/database";
 import type {
   QuizAttemptAnswer,
   TeacherQuiz,
+  TeacherQuizAttempt,
   TeacherQuizQuestion,
 } from "@/types/quiz";
 
@@ -37,6 +37,7 @@ interface TeacherQuizRunnerProps {
   quiz: TeacherQuiz;
   questions: TeacherQuizQuestion[];
   studentName: string;
+  existingAttempt?: TeacherQuizAttempt | null;
 }
 
 const SPEED_SECONDS_PER_QUESTION = 15;
@@ -45,6 +46,7 @@ export default function TeacherQuizRunner({
   quiz,
   questions,
   studentName,
+  existingAttempt = null,
 }: TeacherQuizRunnerProps) {
   const isSpeedMode = quiz.game_mode === "siapa_cepat";
 
@@ -57,12 +59,18 @@ export default function TeacherQuizRunner({
     explanation?: string;
   } | null>(null);
 
-  const [score, setScore] = useState(0);
-  const [correctCount, setCorrectCount] = useState(0);
-  const [answers, setAnswers] = useState<QuizAttemptAnswer[]>([]);
+  const [score, setScore] = useState(existingAttempt?.score ?? 0);
+  const [correctCount, setCorrectCount] = useState(
+    existingAttempt?.correct_count ?? 0
+  );
+  const [answers, setAnswers] = useState<QuizAttemptAnswer[]>(
+    existingAttempt?.answers ?? []
+  );
   const [startedAt] = useState(() => Date.now());
-  const [durationSeconds, setDurationSeconds] = useState(0);
-  const [isFinished, setIsFinished] = useState(false);
+  const [durationSeconds, setDurationSeconds] = useState(
+    existingAttempt?.duration_seconds ?? 0
+  );
+  const [isFinished, setIsFinished] = useState(Boolean(existingAttempt));
 
   const currentQuestion = questions[currentIndex];
 
@@ -248,74 +256,101 @@ export default function TeacherQuizRunner({
             </div>
 
             <div className="flex flex-wrap justify-center gap-2 pt-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setCurrentIndex(0);
-                  setScore(0);
-                  setCorrectCount(0);
-                  setAnswers([]);
-                  setSelectedId(null);
-                  setFeedback(null);
-                  setTimeLeft(SPEED_SECONDS_PER_QUESTION);
-                  setIsFinished(false);
-                }}
-              >
-                <RotateCcw className="h-4 w-4" />
-                Ulangi Quiz
-              </Button>
               <Link href="/adventure">
                 <Button variant="gold" size="sm">
                   <ArrowLeft className="h-4 w-4" />
-                  Kembali ke Peta Petualangan
+                  Kembali ke Dashboard Siswa
                 </Button>
               </Link>
             </div>
           </Card>
 
-          {/* Tinjau Ulang Jawaban */}
-          <Card variant="white" className="space-y-3">
-            <h2 className="text-base font-extrabold text-playmu-navy">
-              Tinjau Ulang Jawaban
-            </h2>
+          {/* Detail Soal & Jawaban */}
+          <Card variant="white" className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-extrabold text-playmu-navy">
+                Detail Soal &amp; Jawaban
+              </h2>
+              <Badge variant="sky">{questions.length} Soal</Badge>
+            </div>
             {questions.map((q, idx) => {
-              const ans = answers[idx];
+              const ans =
+                answers.find((a) => a.question_id === q.id) ?? answers[idx];
               const correctOpt = q.options.find((o) => o.is_correct);
               const pickedOpt = q.options.find((o) => o.id === ans?.selected_id);
               return (
                 <div
                   key={q.id}
                   className={cn(
-                    "rounded-xl border p-3.5 text-xs space-y-1.5",
+                    "rounded-xl border p-4 text-xs space-y-2.5",
                     ans?.is_correct
-                      ? "border-playmu-sage bg-playmu-sage-soft/30"
+                      ? "border-playmu-sage bg-playmu-sage-soft/25"
                       : "border-red-200 bg-red-50/40"
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-extrabold">Soal #{idx + 1}</span>
+                    <span className="font-extrabold text-playmu-navy">
+                      Soal #{idx + 1}
+                    </span>
                     <Badge variant={ans?.is_correct ? "success" : "gold"}>
                       {ans?.is_correct ? "Benar" : "Salah"}
                     </Badge>
                   </div>
-                  <p className="text-sm font-bold text-playmu-navy">
+                  <p className="text-sm font-bold text-playmu-navy leading-snug">
                     {q.question}
                   </p>
-                  <p className="text-playmu-navy/75">
-                    Jawabanmu:{" "}
-                    <strong>
-                      {pickedOpt ? pickedOpt.text : "Tidak terjawab (waktu habis)"}
-                    </strong>
-                  </p>
-                  {!ans?.is_correct && correctOpt && (
-                    <p className="text-playmu-sage-dark font-semibold">
-                      Jawaban Benar: {correctOpt.text}
+
+                  <div className="space-y-1.5">
+                    {q.options.map((opt, optIdx) => {
+                      const isPicked = opt.id === ans?.selected_id;
+                      const isRight = opt.is_correct;
+                      const letter = String.fromCharCode(65 + optIdx);
+
+                      return (
+                        <div
+                          key={opt.id}
+                          className={cn(
+                            "flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs",
+                            isRight
+                              ? "border-playmu-sage bg-playmu-sage-soft/60 font-bold text-playmu-sage-dark"
+                              : isPicked
+                                ? "border-red-300 bg-red-100/70 font-semibold text-red-700"
+                                : "border-playmu-cream-dark bg-white/70 text-playmu-navy/75"
+                          )}
+                        >
+                          <span>
+                            {letter}. {opt.text}
+                          </span>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            {isPicked && (
+                              <span className="rounded bg-playmu-navy/10 px-1.5 py-0.5 text-[10px] font-bold text-playmu-navy">
+                                Pilihanmu
+                              </span>
+                            )}
+                            {isRight && (
+                              <CheckCircle2 className="h-4 w-4 text-playmu-sage-dark" />
+                            )}
+                            {isPicked && !isRight && (
+                              <XCircle className="h-4 w-4 text-red-600" />
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {!pickedOpt && (
+                    <p className="text-red-700 font-semibold">
+                      Jawabanmu: Tidak terjawab (waktu habis)
                     </p>
                   )}
+
                   {correctOpt?.explanation && (
-                    <p className="text-[11px] text-playmu-navy/70 italic">
-                      Hikmah: {correctOpt.explanation}
+                    <p className="rounded-lg bg-white/80 px-3 py-2 text-[11px] text-playmu-navy/80 italic">
+                      <span className="font-bold not-italic text-playmu-navy">
+                        Hikmah:{" "}
+                      </span>
+                      {correctOpt.explanation}
                     </p>
                   )}
                 </div>

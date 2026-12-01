@@ -28,7 +28,7 @@ async function TeacherQuizContent({
     }
   }
 
-  const res = await getStudentQuizById(id);
+  const res = await getStudentQuizById(id, studentName);
   if (!res.success || !res.data) {
     redirect("/adventure");
   }
@@ -38,6 +38,7 @@ async function TeacherQuizContent({
       quiz={res.data.quiz}
       questions={res.data.questions}
       studentName={studentName}
+      existingAttempt={res.data.existingAttempt}
     />
   );
 }

@@ -366,10 +366,14 @@ export async function getStudentQuizByCode(accessCode: string): Promise<
   };
 }
 
-export async function getStudentQuizById(quizId: string): Promise<
+export async function getStudentQuizById(
+  quizId: string,
+  studentName?: string
+): Promise<
   QuizActionResult<{
     quiz: TeacherQuiz;
     questions: TeacherQuizQuestion[];
+    existingAttempt: TeacherQuizAttempt | null;
   }>
 > {
   const supabase = await createClient();
@@ -380,13 +384,35 @@ export async function getStudentQuizById(quizId: string): Promise<
     .from("teacher_quizzes")
     .select("*")
     .eq("id", quizId)
-    .eq("is_active", true)
     .single();
 
   if (error || !quiz) {
     return {
       success: false,
-      error: "Quiz tidak ditemukan atau sudah tidak aktif.",
+      error: "Quiz tidak ditemukan.",
+    };
+  }
+
+  let existingAttempt: TeacherQuizAttempt | null = null;
+  const cleanName = studentName?.trim();
+  if (cleanName) {
+    const { data: attemptRows } = await db
+      .from("teacher_quiz_attempts")
+      .select("*")
+      .eq("quiz_id", quizId)
+      .ilike("student_name", cleanName)
+      .order("completed_at", { ascending: false })
+      .limit(1);
+
+    if (Array.isArray(attemptRows) && attemptRows.length > 0) {
+      existingAttempt = attemptRows[0] as TeacherQuizAttempt;
+    }
+  }
+
+  if (!quiz.is_active && !existingAttempt) {
+    return {
+      success: false,
+      error: "Quiz sudah tidak aktif.",
     };
   }
 
@@ -401,6 +427,7 @@ export async function getStudentQuizById(quizId: string): Promise<
     data: {
       quiz: quiz as TeacherQuiz,
       questions: (questions ?? []) as TeacherQuizQuestion[],
+      existingAttempt,
     },
   };
 }
@@ -417,12 +444,26 @@ export async function submitTeacherQuizAttempt(input: {
   const supabase = await createClient();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = supabase as any;
+  const cleanName = input.studentName.trim() || "Siswa PlayMU";
+
+  // Cegah pengerjaan ulang: jika siswa sudah pernah menyelesaikan quiz ini, kembalikan attempt yang ada
+  const { data: existingRows } = await db
+    .from("teacher_quiz_attempts")
+    .select("*")
+    .eq("quiz_id", input.quizId)
+    .ilike("student_name", cleanName)
+    .order("completed_at", { ascending: false })
+    .limit(1);
+
+  if (Array.isArray(existingRows) && existingRows.length > 0) {
+    return { success: true, data: existingRows[0] as TeacherQuizAttempt };
+  }
 
   const { data, error } = await db
     .from("teacher_quiz_attempts")
     .insert({
       quiz_id: input.quizId,
-      student_name: input.studentName.trim() || "Siswa PlayMU",
+      student_name: cleanName,
       score: input.score,
       correct_count: input.correctCount,
       total_questions: input.totalQuestions,
@@ -438,5 +479,6 @@ export async function submitTeacherQuizAttempt(input: {
 
   revalidatePath(`/teacher/quiz/${input.quizId}`);
   revalidatePath("/teacher/dashboard");
+  revalidatePath("/adventure");
   return { success: true, data: data as TeacherQuizAttempt };
 }
