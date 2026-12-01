@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { SKIN_TONES, type MuslimAvatarConfig } from "@/types/avatar";
 import { cn } from "@/lib/utils";
 
@@ -17,22 +18,53 @@ const SIZE_MAP = {
   xl: "h-32 w-32",
 };
 
+/** Helper untuk menggelapkan/menerangkan warna hex secara halus untuk shading */
+function shadeHex(hex: string, amount: number): string {
+  const clean = hex.replace("#", "");
+  if (clean.length !== 6) return hex;
+  const num = parseInt(clean, 16);
+  const r = Math.min(255, Math.max(0, ((num >> 16) & 0xff) + amount));
+  const g = Math.min(255, Math.max(0, ((num >> 8) & 0xff) + amount));
+  const b = Math.min(255, Math.max(0, (num & 0xff) + amount));
+  return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
+}
+
 export function MuslimAvatar({
   config,
   size = "lg",
   className,
 }: MuslimAvatarProps) {
-  const skinHex =
+  const uid = useId().replace(/:/g, "");
+  const skinBase =
     SKIN_TONES.find((s) => s.id === config.skinTone)?.hex ?? "#E5B48C";
+  const skinShadow = shadeHex(skinBase, -22);
+  const skinHighlight = shadeHex(skinBase, 14);
+
+  const topBase = config.topColor;
+  const topDark = shadeHex(topBase, -24);
+  const topLight = shadeHex(topBase, 14);
+
+  const bottomBase =
+    !config.gender || config.gender === "ikhwan"
+      ? config.bottomColor
+      : config.akhwatTop === "gamis"
+        ? config.topColor
+        : config.bottomColor;
+  const bottomDark = shadeHex(bottomBase, -24);
+
+  const hijabBase = config.akhwatHijabColor;
+  const hijabDark = shadeHex(hijabBase, -26);
+  const hijabLight = shadeHex(hijabBase, 18);
+  const hijabInner = shadeHex(hijabBase, 34);
+
   const isIkhwan = config.gender === "ikhwan";
   const isLightTop =
-    config.topColor.toUpperCase() === "#F8FAFC" ||
-    config.topColor.toUpperCase() === "#F5E6C8";
+    topBase.toUpperCase() === "#F8FAFC" || topBase.toUpperCase() === "#F5E6C8";
 
   return (
     <div
       className={cn(
-        "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-playmu-gold/60 bg-gradient-to-b from-playmu-sky-light/70 via-playmu-cream to-playmu-sage-soft/50 shadow-sm",
+        "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-playmu-gold/60 bg-gradient-to-b from-playmu-sky-light/65 via-playmu-cream to-playmu-sage-soft/45 shadow-sm",
         SIZE_MAP[size],
         className
       )}
@@ -42,376 +74,372 @@ export function MuslimAvatar({
         className="h-full w-full"
         aria-label="Avatar Muslim PlayMU"
       >
-        {/* Subtle decorative halo */}
-        <circle cx="60" cy="70" r="54" fill="rgba(255,255,255,0.35)" />
+        <defs>
+          <radialGradient id={`skin-${uid}`} cx="50%" cy="40%" r="60%">
+            <stop offset="0%" stopColor={skinHighlight} />
+            <stop offset="65%" stopColor={skinBase} />
+            <stop offset="100%" stopColor={skinShadow} />
+          </radialGradient>
 
-        {/* === LOWER BODY (Bawahan) === */}
+          <linearGradient id={`top-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor={topLight} />
+            <stop offset="55%" stopColor={topBase} />
+            <stop offset="100%" stopColor={topDark} />
+          </linearGradient>
+
+          <linearGradient id={`bottom-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor={bottomBase} />
+            <stop offset="100%" stopColor={bottomDark} />
+          </linearGradient>
+
+          <linearGradient id={`hijab-${uid}`} x1="20%" y1="0%" x2="80%" y2="100%">
+            <stop offset="0%" stopColor={hijabLight} />
+            <stop offset="50%" stopColor={hijabBase} />
+            <stop offset="100%" stopColor={hijabDark} />
+          </linearGradient>
+
+          <linearGradient id={`peci-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#334155" />
+            <stop offset="100%" stopColor="#0F172A" />
+          </linearGradient>
+
+          <linearGradient id={`kopiah-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="100%" stopColor="#CBD5E1" />
+          </linearGradient>
+        </defs>
+
+        {/* === LOWER BODY (Bawahan: Sarung / Rok Panjang) === */}
         {isIkhwan ? (
-          /* Sarung Ikhwan */
           <g>
             <path
-              d="M36 96 L84 96 L88 138 L32 138 Z"
-              fill={config.bottomColor}
-              stroke="#1E293B"
-              strokeWidth="1.5"
+              d="M35 102 L85 102 L89 140 L31 140 Z"
+              fill={`url(#bottom-${uid})`}
             />
-            {/* Motif garis tenun sarung */}
-            <line
-              x1="34"
-              y1="110"
-              x2="86"
-              y2="110"
-              stroke="rgba(255,255,255,0.28)"
-              strokeWidth="2.5"
+            {/* Soft woven sarung stripes */}
+            <rect
+              x="33"
+              y="114"
+              width="54"
+              height="3.5"
+              rx="1.5"
+              fill="rgba(255,255,255,0.22)"
             />
-            <line
-              x1="33"
-              y1="124"
-              x2="87"
-              y2="124"
-              stroke="rgba(255,255,255,0.22)"
+            <rect
+              x="32"
+              y="126"
+              width="56"
+              height="2.5"
+              rx="1"
+              fill="rgba(255,255,255,0.16)"
+            />
+            <path
+              d="M54 102 L52 140"
+              stroke="rgba(0,0,0,0.12)"
               strokeWidth="2"
-            />
-            <line
-              x1="54"
-              y1="96"
-              x2="52"
-              y2="138"
-              stroke="rgba(0,0,0,0.16)"
-              strokeWidth="1.5"
             />
           </g>
         ) : (
-          /* Rok Panjang Akhwat */
           <g>
             <path
-              d="M38 94 L82 94 L92 138 L28 138 Z"
-              fill={
-                config.akhwatTop === "gamis"
-                  ? config.topColor
-                  : config.bottomColor
-              }
-              stroke="#1E293B"
-              strokeWidth="1.5"
+              d="M36 100 L84 100 L93 140 L27 140 Z"
+              fill={`url(#bottom-${uid})`}
             />
-            {/* Lipitan rok */}
-            <line
-              x1="50"
-              y1="98"
-              x2="44"
-              y2="137"
-              stroke="rgba(0,0,0,0.12)"
-              strokeWidth="1.5"
-            />
-            <line
-              x1="70"
-              y1="98"
-              x2="76"
-              y2="137"
-              stroke="rgba(0,0,0,0.12)"
-              strokeWidth="1.5"
+            {/* Soft skirt folds */}
+            <path
+              d="M49 102 L43 140 M71 102 L77 140"
+              stroke="rgba(0,0,0,0.09)"
+              strokeWidth="2"
+              strokeLinecap="round"
             />
           </g>
         )}
 
-        {/* === UPPER BODY (Atasan) === */}
+        {/* === HANDS (Soft rounded hands without fingers) === */}
+        <g>
+          <ellipse cx="29" cy="108.5" rx="4.6" ry="5" fill={`url(#skin-${uid})`} />
+          <ellipse cx="91" cy="108.5" rx="4.6" ry="5" fill={`url(#skin-${uid})`} />
+        </g>
+
+        {/* === UPPER BODY (Baju Koko / Gamis / Baju Muslim) === */}
         {isIkhwan ? (
-          /* Baju Koko Ikhwan */
           <g>
-            {/* Lengan */}
+            {/* Soft rounded torso & sleeves */}
             <path
-              d="M36 66 Q24 72 24 94 L35 96 L40 76 Z"
-              fill={config.topColor}
-              stroke="#1E293B"
-              strokeWidth="1.5"
+              d="M23 106 C24 80, 34 72, 49 71 L71 71 C86 72, 96 80, 97 106 C97 109, 89 109, 86 105 L84 104 L36 104 L34 105 C31 109, 23 109, 23 106 Z"
+              fill={`url(#top-${uid})`}
             />
+            {/* Soft sleeve shadow creases */}
             <path
-              d="M84 66 Q96 72 96 94 L85 96 L80 76 Z"
-              fill={config.topColor}
-              stroke="#1E293B"
-              strokeWidth="1.5"
-            />
-            {/* Badan Baju Koko */}
-            <path
-              d="M36 66 Q60 60 84 66 L85 100 L35 100 Z"
-              fill={config.topColor}
-              stroke="#1E293B"
-              strokeWidth="1.5"
-            />
-            {/* Kerah Koko & Plaket Kancing */}
-            <path
-              d="M50 62 L60 69 L70 62"
-              fill="none"
-              stroke={isLightTop ? "#CBD5E1" : "rgba(255,255,255,0.55)"}
-              strokeWidth="2.5"
+              d="M37 87 L35 104 M83 87 L85 104"
+              stroke="rgba(0,0,0,0.08)"
+              strokeWidth="2"
               strokeLinecap="round"
             />
+            {/* Delicate Koko placket & stitches */}
             <line
               x1="60"
-              y1="69"
+              y1="71"
               x2="60"
-              y2="92"
-              stroke={isLightTop ? "#94A3B8" : "rgba(255,255,255,0.55)"}
-              strokeWidth="2"
+              y2="90"
+              stroke={isLightTop ? "#94A3B8" : "rgba(255,255,255,0.45)"}
+              strokeWidth="1.8"
+              strokeLinecap="round"
             />
-            <circle cx="60" cy="75" r="1.5" fill="#D4AF37" />
-            <circle cx="60" cy="82" r="1.5" fill="#D4AF37" />
-            <circle cx="60" cy="89" r="1.5" fill="#D4AF37" />
+            <path
+              d="M57 76 H63 M57 81 H63 M57 86 H63"
+              stroke={isLightTop ? "#CBD5E1" : "rgba(255,255,255,0.35)"}
+              strokeWidth="1.2"
+              strokeLinecap="round"
+            />
           </g>
         ) : (
-          /* Gamis atau Baju Muslim Akhwat */
           <g>
-            {/* Lengan panjang */}
-            <path
-              d="M37 66 Q24 74 25 97 L35 98 L40 76 Z"
-              fill={config.topColor}
-              stroke="#1E293B"
-              strokeWidth="1.5"
-            />
-            <path
-              d="M83 66 Q96 74 95 97 L85 98 L80 76 Z"
-              fill={config.topColor}
-              stroke="#1E293B"
-              strokeWidth="1.5"
-            />
-            {/* Badan */}
+            {/* Soft rounded muslimah top/gamis */}
             <path
               d={
                 config.akhwatTop === "gamis"
-                  ? "M37 66 Q60 60 83 66 L86 108 L34 108 Z"
-                  : "M37 66 Q60 60 83 66 L84 97 L36 97 Z"
+                  ? "M24 106 C25 80, 35 72, 49 71 L71 71 C85 72, 95 80, 96 106 L86 112 L34 112 Z"
+                  : "M24 106 C25 80, 35 72, 49 71 L71 71 C85 72, 95 80, 96 106 L85 103 L35 103 Z"
               }
-              fill={config.topColor}
-              stroke="#1E293B"
-              strokeWidth="1.5"
+              fill={`url(#top-${uid})`}
+            />
+            <path
+              d="M37 87 L35 103 M83 87 L85 103"
+              stroke="rgba(0,0,0,0.08)"
+              strokeWidth="2"
+              strokeLinecap="round"
             />
             {config.akhwatTop === "gamis" && (
               <path
-                d="M36 94 Q60 98 84 94"
+                d="M36 98 Q60 102 84 98"
                 fill="none"
-                stroke="#D4AF37"
+                stroke="rgba(212,175,55,0.65)"
                 strokeWidth="2"
+                strokeLinecap="round"
               />
             )}
           </g>
         )}
 
-        {/* === HANDS === */}
-        <circle
-          cx="29"
-          cy="97"
-          r="4.5"
-          fill={skinHex}
-          stroke="#1E293B"
-          strokeWidth="1.2"
-        />
-        <circle
-          cx="91"
-          cy="97"
-          r="4.5"
-          fill={skinHex}
-          stroke="#1E293B"
-          strokeWidth="1.2"
+        {/* === SOFT NECK & CHIN SHADOW === */}
+        <path
+          d="M53 60 L67 60 L67 73 Q60 76 53 73 Z"
+          fill={skinShadow}
         />
 
-        {/* === NECK === */}
-        <rect x="53" y="53" width="14" height="13" rx="5" fill={skinHex} />
-
-        {/* === BACK HIJAB LAYER (Akhwat) === */}
+        {/* === AKHWAT BACK HIJAB LAYER (Soft draped silhouette) === */}
         {!isIkhwan && (
-          <path
-            d={
-              config.akhwatHijab === "bergo"
-                ? "M32 42 C32 20, 88 20, 88 42 L92 84 Q60 94 28 84 Z"
-                : config.akhwatHijab === "pashmina"
-                  ? "M33 42 C33 19, 87 19, 87 42 L89 78 Q60 84 31 78 Z"
-                  : "M34 42 C34 20, 86 20, 86 42 L87 76 Q60 82 33 76 Z"
-            }
-            fill={config.akhwatHijabColor}
-            stroke="#1E293B"
-            strokeWidth="1.5"
-          />
-        )}
-
-        {/* === HEAD / FACE === */}
-        {isIkhwan && (
-          <>
-            {/* Ears */}
-            <circle
-              cx="37"
-              cy="42"
-              r="4.5"
-              fill={skinHex}
-              stroke="#1E293B"
-              strokeWidth="1.2"
-            />
-            <circle
-              cx="83"
-              cy="42"
-              r="4.5"
-              fill={skinHex}
-              stroke="#1E293B"
-              strokeWidth="1.2"
-            />
-            {/* Hair sideburns */}
+          <g>
             <path
-              d="M38 35 C38 22, 82 22, 82 35"
-              fill="#1E293B"
+              d={
+                config.akhwatHijab === "bergo"
+                  ? "M31 44 C32 22, 47 8, 60 8 C73 8, 88 22, 89 44 C92 64, 96 76, 91 84 Q60 106 29 84 C24 76, 28 64, 31 44 Z"
+                  : config.akhwatHijab === "pashmina"
+                    ? "M32 43 C33 22, 47 8, 60 8 C73 8, 87 22, 88 43 C90 62, 93 74, 88 83 Q60 98 32 83 C27 74, 30 62, 32 43 Z"
+                    : "M33 43 C34 22, 47 8, 60 8 C73 8, 86 22, 87 43 C89 60, 91 72, 85 81 Q60 97 35 81 C29 72, 31 60, 33 43 Z"
+              }
+              fill={`url(#hijab-${uid})`}
             />
-          </>
+            {/* Soft draped fold shadow */}
+            <path
+              d="M36 74 Q58 88 82 72"
+              fill="none"
+              stroke={hijabDark}
+              strokeOpacity="0.35"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+          </g>
         )}
 
-        {/* Face oval */}
+        {/* === IKHWAN EARS === */}
+        {isIkhwan && (
+          <g>
+            <ellipse cx="35.5" cy="48" rx="4.5" ry="5.5" fill={skinShadow} />
+            <ellipse cx="84.5" cy="48" rx="4.5" ry="5.5" fill={skinShadow} />
+          </g>
+        )}
+
+        {/* === FACE (Soft shaded oval + friendly matching expression) === */}
         <ellipse
           cx="60"
-          cy="41"
-          rx="21"
-          ry="20"
-          fill={skinHex}
-          stroke="#1E293B"
-          strokeWidth="1.5"
+          cy="45"
+          rx="23.5"
+          ry="22.5"
+          fill={`url(#skin-${uid})`}
         />
 
-        {/* Eyes & Smile */}
-        <circle cx="52" cy="40" r="2.4" fill="#1E293B" />
-        <circle cx="68" cy="40" r="2.4" fill="#1E293B" />
-        <circle cx="52.8" cy="39.2" r="0.8" fill="#FFFFFF" />
-        <circle cx="68.8" cy="39.2" r="0.8" fill="#FFFFFF" />
+        {/* Soft facial features matching lineless style */}
+        <g>
+          {/* Gentle eyebrows */}
+          <path
+            d="M47 38.5 Q51.5 36.5 55.5 38.5"
+            fill="none"
+            stroke="#5C4033"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
+          <path
+            d="M64.5 38.5 Q68.5 36.5 73 38.5"
+            fill="none"
+            stroke="#5C4033"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          />
 
-        {/* Eyebrows */}
-        <path
-          d="M48 35 Q52 33 56 35"
-          fill="none"
-          stroke="#1E293B"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M64 35 Q68 33 72 35"
-          fill="none"
-          stroke="#1E293B"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
+          {/* Soft eyes with catchlight */}
+          <ellipse cx="51.5" cy="44" rx="2.5" ry="2.8" fill="#2D241E" />
+          <ellipse cx="68.5" cy="44" rx="2.5" ry="2.8" fill="#2D241E" />
+          <circle cx="52.3" cy="43" r="0.9" fill="#FFFFFF" />
+          <circle cx="69.3" cy="43" r="0.9" fill="#FFFFFF" />
 
-        {/* Rosy cheeks */}
-        <ellipse cx="46" cy="45" rx="3.2" ry="1.8" fill="rgba(244,114,182,0.35)" />
-        <ellipse cx="74" cy="45" rx="3.2" ry="1.8" fill="rgba(244,114,182,0.35)" />
+          {/* Soft blush */}
+          <ellipse
+            cx="45"
+            cy="49.5"
+            rx="4"
+            ry="2.2"
+            fill="rgba(244,114,182,0.26)"
+          />
+          <ellipse
+            cx="75"
+            cy="49.5"
+            rx="4"
+            ry="2.2"
+            fill="rgba(244,114,182,0.26)"
+          />
 
-        {/* Friendly Smile */}
-        <path
-          d="M54 48 Q60 53 66 48"
-          fill="none"
-          stroke="#1E293B"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-        />
+          {/* Warm friendly smile */}
+          <path
+            d="M54 53 Q60 58 66 53"
+            fill="none"
+            stroke="#7C4A3A"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </g>
 
-        {/* === HEADWEAR (Ikhwan) === */}
-        {isIkhwan && config.ikhwanHead === "peci" && (
+        {/* === IKHWAN HAIR & HEADWEAR === */}
+        {isIkhwan && (
           <g>
+            {/* Soft brown hair peeking beneath headwear */}
             <path
-              d="M39 29 L42 15 Q60 12 78 15 L81 29 Q60 26 39 29 Z"
-              fill="#1E293B"
-              stroke="#0F172A"
-              strokeWidth="1.5"
+              d="M36 41 C36 22, 84 22, 84 41 C80 35, 73 34, 67 36 C61 32, 53 33, 47 36 C42 34, 38 37, 36 41 Z"
+              fill="#6B3A1E"
             />
-            <path
-              d="M41 26 Q60 23.5 79 26"
-              fill="none"
-              stroke="#D4AF37"
-              strokeWidth="1.4"
-            />
+
+            {config.ikhwanHead === "peci" && (
+              <g>
+                <path
+                  d="M36.5 34 L40 17 Q60 13 80 17 L83.5 34 Q60 30 36.5 34 Z"
+                  fill={`url(#peci-${uid})`}
+                />
+                <path
+                  d="M39 30.5 Q60 27 81 30.5"
+                  fill="none"
+                  stroke="#D4AF37"
+                  strokeOpacity="0.8"
+                  strokeWidth="1.4"
+                />
+              </g>
+            )}
+
+            {config.ikhwanHead === "kopiah" && (
+              <g>
+                <path
+                  d="M36.5 34 C36.5 14, 83.5 14, 83.5 34 Q60 30 36.5 34 Z"
+                  fill={`url(#kopiah-${uid})`}
+                />
+                <path
+                  d="M40 29.5 Q60 26 80 29.5"
+                  fill="none"
+                  stroke="#94A3B8"
+                  strokeOpacity="0.55"
+                  strokeWidth="1.4"
+                  strokeDasharray="2.5 2.5"
+                />
+              </g>
+            )}
+
+            {config.ikhwanHead === "sorban" && (
+              <g>
+                <path
+                  d="M33 33 C32 11, 88 11, 87 33 Q60 36 33 33 Z"
+                  fill={`url(#kopiah-${uid})`}
+                />
+                <path
+                  d="M35 25 Q60 20 85 25"
+                  fill="none"
+                  stroke="#CBD5E1"
+                  strokeWidth="2"
+                />
+                <path
+                  d="M39 20 Q60 15.5 81 20"
+                  fill="none"
+                  stroke="#D4AF37"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                />
+                {/* Tail draping on right shoulder */}
+                <path
+                  d="M79 31 L87 67 Q81 71 75 68 L74 34 Z"
+                  fill="#F1F5F9"
+                />
+              </g>
+            )}
           </g>
         )}
 
-        {isIkhwan && config.ikhwanHead === "kopiah" && (
-          <g>
-            <path
-              d="M39 29 C39 14, 81 14, 81 29 Z"
-              fill="#F8FAFC"
-              stroke="#94A3B8"
-              strokeWidth="1.5"
-            />
-            <path
-              d="M42 25 Q60 22 78 25"
-              fill="none"
-              stroke="#CBD5E1"
-              strokeWidth="1.5"
-              strokeDasharray="2 2"
-            />
-          </g>
-        )}
-
-        {isIkhwan && config.ikhwanHead === "sorban" && (
-          <g>
-            {/* Lilitan Sorban */}
-            <path
-              d="M35 28 C34 11, 86 11, 85 28 Q60 32 35 28 Z"
-              fill="#F8FAFC"
-              stroke="#64748B"
-              strokeWidth="1.5"
-            />
-            <path
-              d="M37 22 Q60 17 83 22"
-              fill="none"
-              stroke="#CBD5E1"
-              strokeWidth="1.8"
-            />
-            {/* Pengikat / Igal */}
-            <path
-              d="M40 18 Q60 14 80 18"
-              fill="none"
-              stroke="#D4AF37"
-              strokeWidth="2.4"
-            />
-            {/* Ujung sorban menjuntai */}
-            <path
-              d="M78 27 L86 58 L75 62 L73 30 Z"
-              fill="#F8FAFC"
-              stroke="#64748B"
-              strokeWidth="1.3"
-            />
-          </g>
-        )}
-
-        {/* === FRONT HIJAB DETAILS (Akhwat) === */}
+        {/* === AKHWAT FRONT HIJAB FRAME (Inner Ciput + Peaked Forehead Fold) === */}
         {!isIkhwan && (
           <g>
-            {/* Bingkai wajah kerudung */}
+            {/* Inner ciput lembut menutup seluruh bagian atas dahi agar tidak ada kulit terlihat */}
             <path
-              d="M39 40 C39 21, 81 21, 81 40 C81 55, 72 62, 60 63 C48 62, 39 55, 39 40 Z"
-              fill="none"
-              stroke={config.akhwatHijabColor}
-              strokeWidth="4.5"
+              d="M37 35 C37 20, 48 15, 60 15 C72 15, 83 20, 83 35 Q60 28 37 35 Z"
+              fill={hijabInner}
             />
+
+            {/* Lipatan kerudung bagian atas dahi dibuat agak mancung (lancip lembut di tengah atas dahi) */}
+            <path
+              d="M33 43 C34 22, 47 8, 60 8 C73 8, 86 22, 87 43 L83 43 Q78 26 60 16 Q42 26 37 43 Z"
+              fill={`url(#hijab-${uid})`}
+            />
+
+            {/* Bingkai lembut sisi kiri, kanan, dan dagu */}
+            <path
+              d="M37 42 C37 58, 47 66, 60 67 C73 66, 83 58, 83 42"
+              fill="none"
+              stroke={`url(#hijab-${uid})`}
+              strokeWidth="5.5"
+              strokeLinecap="round"
+            />
+
             {config.akhwatHijab === "bergo" && (
-              /* Pet bergo di dahi */
               <path
-                d="M42 26 Q60 19 78 26"
+                d="M38 35 Q48 23 60 16 Q72 23 82 35"
                 fill="none"
-                stroke="rgba(0,0,0,0.18)"
+                stroke={hijabDark}
+                strokeOpacity="0.35"
                 strokeWidth="2"
+                strokeLinecap="round"
               />
             )}
+
             {config.akhwatHijab === "segiempat" && (
-              /* Lipatan rapi & bros kecil di dagu */
               <circle
                 cx="60"
-                cy="64"
-                r="2.4"
-                fill="#D4AF37"
-                stroke="#1E293B"
-                strokeWidth="0.8"
+                cy="68"
+                r="2.3"
+                fill="#EAB308"
+                opacity="0.9"
               />
             )}
+
             {config.akhwatHijab === "pashmina" && (
-              /* Selendang pashmina menjuntai ke bahu */
               <path
-                d="M41 54 Q52 67 68 62 L74 88 L56 86 Z"
-                fill={config.akhwatHijabColor}
-                stroke="#1E293B"
-                strokeWidth="1.2"
+                d="M39 58 Q53 72 72 64 L79 92 Q64 96 54 90 Z"
+                fill={`url(#hijab-${uid})`}
               />
             )}
           </g>

@@ -472,9 +472,9 @@ export function AdventureMap({ data }: AdventureMapProps) {
             <div className="flex items-center gap-4 rounded-2xl border border-playmu-cream-dark bg-playmu-cream/45 p-3.5 sm:min-w-[260px]">
               <MuslimAvatar config={avatarConfig} size="lg" />
               <div className="flex flex-1 flex-col items-start gap-2 min-w-0">
-                <div>
-                  <p className="text-xs font-extrabold text-playmu-navy">
-                    Avatar Petualang
+                <div className="w-full min-w-0">
+                  <p className="truncate text-xs font-extrabold text-playmu-navy">
+                    {session.student_name}
                   </p>
                   <span className="inline-flex items-center gap-1 text-xs font-bold text-playmu-gold-dark">
                     <Trophy className="h-3.5 w-3.5" />
