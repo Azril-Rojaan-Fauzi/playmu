@@ -1,0 +1,45 @@
+PROMPT REVISI 2: TRANSFORMASI DASHBOARD GURU MENJADI PEMBUAT QUIZ INTERAKTIF (ALA QUIZIZZ) & PENGHAPUSAN CMS
+
+Tujuan:
+Menyederhanakan dan memfokuskan peran guru di PlayMU. Guru tidak lagi mengelola CMS modul/kurikulum secara terpisah atau membuat "Kelas" konvensional, melainkan langsung membuat **Quiz Interaktif** (mirip Quizizz) lengkap dengan soal-soalnya, memilih mode permainan (**Siapa Tepat** atau **Siapa Cepat**), menambahkan pesan motivasi/apresiasi untuk siswa, membagikan 6 digit kode quiz, serta memantau detail hasil peserta dan peraih nilai tertinggi.
+
+Instruksi Pengerjaan:
+
+1. Penghapusan Fitur "Kelola Konten & Soal" (CMS) di Sisi Guru:
+   - Hapus tautan/menu "Kelola Konten" atau "CMS" dari header/navbar guru (`components/layout/TeacherHeader.tsx`) dan dashboard guru (`components/teacher/TeacherDashboardClient.tsx`).
+   - Hapus atau nonaktifkan rute/halaman `/teacher/cms` (`app/teacher/cms/page.tsx`), komponen `components/teacher/cms/*`, dan `actions/cms-actions.ts` agar dashboard guru bersih dan fokus pada manajemen Quiz.
+
+2. Perubahan Sistem Guru: Dari "Buat Kelas" Menjadi "Buat Quiz" (`app/teacher/dashboard` & `actions/`):
+   - Ubah tampilan utama Dashboard Guru (`TeacherDashboardClient.tsx`) agar berpusat pada daftar **Quiz Saya** dan tombol utama **"+ Buat Quiz Baru"** (menggantikan "Buat Kelas Baru").
+   - Setiap Quiz memiliki:
+     a. Judul Quiz & Deskripsi singkat (opsional).
+     b. Jenjang Kelas (`VII`, `VIII`, `IX`) dan Gerbang/Kategori (`Al-Islam` atau `Kemuhammadiyahan`).
+     c. **Mode Quiz**: Pilihan antara **Siapa Tepat** (fokus ketelitian & pemahaman) atau **Siapa Cepat** (fokus kecepatan & ketangkasan dengan timer).
+     d. **Kata-kata Motivasi / Apresiasi**: Kolom teks khusus dari guru yang akan ditampilkan kepada siswa saat menyelesaikan quiz (misalnya pada halaman hasil/pencapaian).
+     e. **Daftar Soal Quiz**: Guru dapat menambah, mengedit, dan menghapus beberapa soal pilihan ganda (teks pertanyaan, 4 opsi jawaban, penanda jawaban benar, dan penjelasan singkat/hikmah) langsung saat membuat atau mengedit quiz.
+     f. **Kode Akses Quiz 6 Digit**: Otomatis dibuat saat quiz diterbitkan, lengkap dengan tombol **Salin Kode** dan status **Aktif / Nonaktif**.
+
+3. Penyesuaian Database / Skema (`supabase/migrations/`):
+   - Sediakan tabel atau struktur data yang mendukung Quiz guru (misalnya tabel `teacher_quizzes`, `teacher_quiz_questions`, dan `teacher_quiz_attempts` — atau perluasan skema yang bersih dengan RLS policy yang aman) untuk menyimpan:
+     * Metadata quiz (`title`, `grade_level`, `gate`, `game_mode`, `motivation_message`, `access_code`, `is_active`, `teacher_id`).
+     * Daftar soal milik quiz tersebut (`question`, `options`, `points`, `order_index`).
+     * Riwayat pengerjaan siswa (`student_name`, `score`, `correct_count`, `total_questions`, `duration_seconds`, `completed_at`).
+
+4. Halaman Detail & Statistik Quiz Guru (`app/teacher/quiz/[id]/page.tsx`):
+   - Ketika guru membuka salah satu quiz dari dashboard:
+     * Tampilkan ringkasan informasi quiz (judul, mode Siapa Tepat/Siapa Cepat, kode akses 6 digit + tombol salin, kata motivasi guru, dan jumlah soal).
+     * Tampilkan **Sorotan Nilai Tertinggi / Top Scorer** (peringkat siswa dengan skor tertinggi, akurasi, dan waktu tercepat untuk guru).
+     * Tampilkan **Tabel Peserta & Hasil Quiz**: Nama siswa, skor total, jumlah benar/salah, akurasi (%), durasi pengerjaan, dan waktu selesai.
+     * Pertahankan dukungan **Live Update** (Realtime) dan **Ekspor Nilai CSV/Excel** agar guru dapat memantau dan mengunduh hasil quiz dengan mudah.
+
+5. Penyesuaian Sisi Siswa untuk Mengikuti Quiz Guru:
+   - Pada dashboard murid (`AdventureMap.tsx`), sesuaikan tombol/modal **"Masukkan Kode Kelas"** menjadi **"Masukkan Kode Quiz"** (atau dukung kode quiz 6 digit) agar siswa dapat langsung bergabung dan memainkan quiz buatan guru menggunakan mode yang dipilih guru (**Siapa Tepat** atau **Siapa Cepat**).
+   - Setelah siswa menyelesaikan quiz buatan guru, tampilkan hasil skor, jawaban yang bisa ditinjau ulang, serta **kata-kata motivasi/apresiasi** yang ditulis oleh guru pada halaman hasil.(hanya guru yang bisa melihat peringkat murid,jadi murid lain tidak bisa lihat peringkat orang lain)
+
+
+Kriteria Selesai:
+- Menu/halaman "Kelola Konten & Soal (CMS)" sudah hilang sepenuhnya dari dashboard guru.
+- Guru dapat membuat quiz baru dengan soal-soal pilihan ganda, memilih mode **Siapa Tepat** atau **Siapa Cepat**, dan mengisi **kata-kata motivasi/apresiasi**.
+- Guru mendapatkan kode quiz 6 digit untuk dibagikan dan dapat membuka halaman detail quiz untuk melihat daftar peserta serta **siapa peraih nilai tertinggi**.
+- Siswa dapat memasukkan kode quiz dari dashboard murid, memainkan quiz sesuai mode yang dipilih guru, dan melihat pesan motivasi dari guru setelah selesai.
+- Build Next.js (`npm run build`) lulus tanpa error TypeScript maupun runtime error.

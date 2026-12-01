@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { KeyRound, CheckCircle2, AlertCircle } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
+import { getStudentQuizByCode } from "@/actions/quiz-actions";
 import { linkClassToStudentSession } from "@/actions/student-actions";
 import { clearLocalSubmissions, getLocalSubmissions } from "@/lib/local-progress";
 import { STUDENT_STORAGE_KEY, type StoredStudentSession } from "@/components/student/JoinClassClient";
@@ -42,17 +43,36 @@ export function LinkClassModal({
 
     const cleanCode = accessCode.trim().toUpperCase();
     if (cleanCode.length < 4) {
-      setError("Masukkan 6 digit kode kelas dari gurumu.");
+      setError("Masukkan 6 digit kode quiz dari gurumu.");
       return;
     }
 
     setLoading(true);
     try {
+      // 1. Cek apakah kode merujuk ke Quiz buatan guru (mode Quizizz)
+      const quizRes = await getStudentQuizByCode(cleanCode);
+      if (quizRes.success && quizRes.data?.quiz) {
+        setSuccessMsg(`Quiz "${quizRes.data.quiz.title}" ditemukan! Memulai...`);
+        setLoading(false);
+        setTimeout(() => {
+          onClose();
+          setSuccessMsg(null);
+          setAccessCode("");
+          router.push(`/adventure/quiz/${quizRes.data!.quiz.id}`);
+        }, 600);
+        return;
+      }
+
+      // 2. Fallback: cek kode kelas jika ada kelas yang menggunakan kode tersebut
       const localSubs = getLocalSubmissions(sessionId);
       const res = await linkClassToStudentSession(sessionId, cleanCode, localSubs);
 
       if (!res.success || !res.data) {
-        setError(res.error ?? "Kode kelas tidak ditemukan atau kelas sedang nonaktif.");
+        setError(
+          quizRes.error ??
+            res.error ??
+            "Kode quiz tidak ditemukan atau sudah ditutup oleh guru."
+        );
         setLoading(false);
         return;
       }
@@ -94,20 +114,12 @@ export function LinkClassModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={linkedClassName ? "Ganti / Tautkan Kode Kelas" : "Masukkan Kode Kelas"}
+      title="Masukkan Kode Quiz"
       maxWidth="max-w-md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <p className="text-sm text-playmu-navy/75 leading-relaxed">
-          {linkedClassName ? (
-            <>
-              Saat ini kamu terhubung ke kelas <strong>{linkedClassName}</strong>. Masukkan kode baru jika ingin berpindah kelas.
-            </>
-          ) : (
-            <>
-              Masukkan 6 digit kode kelas dari gurumu agar nilai dan progres petualanganmu dapat dipantau oleh guru.
-            </>
-          )}
+          Masukkan 6 digit kode quiz dari gurumu untuk langsung mengerjakan kuis interaktif.
         </p>
 
         {error && (
@@ -129,7 +141,7 @@ export function LinkClassModal({
             htmlFor="linkClassCode"
             className="mb-1.5 block text-xs font-bold text-playmu-navy"
           >
-            Kode Akses Kelas (6 Digit)
+            Kode Quiz (6 Digit)
           </label>
           <input
             id="linkClassCode"
@@ -151,7 +163,7 @@ export function LinkClassModal({
           </Button>
           <Button type="submit" variant="gold" size="sm" loading={loading}>
             <KeyRound className="h-4 w-4" />
-            <span>Tautkan Kelas</span>
+            <span>Gabung Quiz</span>
           </Button>
         </div>
       </form>

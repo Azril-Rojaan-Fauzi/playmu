@@ -460,9 +460,7 @@ export function AdventureMap({ data }: AdventureMapProps) {
                   onClick={() => setLinkClassOpen(true)}
                 >
                   <KeyRound className="h-4 w-4" />
-                  <span>
-                    {session.classes ? "Ganti Kode Kelas" : "Masukkan Kode Kelas"}
-                  </span>
+                  <span>Masukkan Kode Quiz</span>
                 </Button>
 
                 <Button

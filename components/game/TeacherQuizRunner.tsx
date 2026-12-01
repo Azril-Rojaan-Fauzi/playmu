@@ -1,0 +1,480 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  HeartHandshake,
+  RotateCcw,
+  Target,
+  Trophy,
+  XCircle,
+  Zap,
+} from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Card } from "@/components/ui/Card";
+import { Badge } from "@/components/ui/Badge";
+import { ProgressBar } from "@/components/ui/ProgressBar";
+import { ArabesquePattern } from "@/components/decorations/ArabesquePattern";
+import { submitTeacherQuizAttempt } from "@/actions/quiz-actions";
+import {
+  playCorrectSound,
+  playTriumphSound,
+  playWrongSound,
+} from "@/lib/sound";
+import { cn } from "@/lib/utils";
+import type { QuizOption } from "@/types/database";
+import type {
+  QuizAttemptAnswer,
+  TeacherQuiz,
+  TeacherQuizQuestion,
+} from "@/types/quiz";
+
+interface TeacherQuizRunnerProps {
+  quiz: TeacherQuiz;
+  questions: TeacherQuizQuestion[];
+  studentName: string;
+}
+
+const SPEED_SECONDS_PER_QUESTION = 15;
+
+export default function TeacherQuizRunner({
+  quiz,
+  questions,
+  studentName,
+}: TeacherQuizRunnerProps) {
+  const isSpeedMode = quiz.game_mode === "siapa_cepat";
+
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(SPEED_SECONDS_PER_QUESTION);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{
+    isCorrect: boolean;
+    earned: number;
+    explanation?: string;
+  } | null>(null);
+
+  const [score, setScore] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [answers, setAnswers] = useState<QuizAttemptAnswer[]>([]);
+  const [startedAt] = useState(() => Date.now());
+  const [durationSeconds, setDurationSeconds] = useState(0);
+  const [isFinished, setIsFinished] = useState(false);
+
+  const currentQuestion = questions[currentIndex];
+
+  const finishQuiz = useCallback(
+    (
+      finalScore: number,
+      finalCorrect: number,
+      finalAnswers: QuizAttemptAnswer[]
+    ) => {
+      const elapsed = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+      setDurationSeconds(elapsed);
+      setIsFinished(true);
+      playTriumphSound();
+
+      void submitTeacherQuizAttempt({
+        quizId: quiz.id,
+        studentName,
+        score: finalScore,
+        correctCount: finalCorrect,
+        totalQuestions: questions.length,
+        durationSeconds: elapsed,
+        answers: finalAnswers,
+      });
+    },
+    [quiz.id, studentName, questions.length, startedAt]
+  );
+
+  const advanceQuestion = useCallback(
+    (nextScore: number, nextCorrect: number, nextAnswers: QuizAttemptAnswer[]) => {
+      if (currentIndex + 1 >= questions.length) {
+        finishQuiz(nextScore, nextCorrect, nextAnswers);
+        return;
+      }
+      setCurrentIndex((i) => i + 1);
+      setSelectedId(null);
+      setFeedback(null);
+      setTimeLeft(SPEED_SECONDS_PER_QUESTION);
+    },
+    [currentIndex, questions.length, finishQuiz]
+  );
+
+  // Timer untuk mode Siapa Cepat
+  useEffect(() => {
+    if (!isSpeedMode || isFinished || feedback !== null || !currentQuestion) {
+      return;
+    }
+
+    if (timeLeft <= 0) {
+      playWrongSound();
+      const timeoutAnswer: QuizAttemptAnswer = {
+        question_id: currentQuestion.id,
+        selected_id: null,
+        is_correct: false,
+      };
+      const nextAnswers = [...answers, timeoutAnswer];
+      setAnswers(nextAnswers);
+      setFeedback({
+        isCorrect: false,
+        earned: 0,
+        explanation: "Waktu habis! Lanjut ke soal berikutnya.",
+      });
+      return;
+    }
+
+    const timer = setInterval(() => {
+      setTimeLeft((t) => Math.max(0, t - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isSpeedMode, isFinished, feedback, currentQuestion, timeLeft, answers]);
+
+  const handleSelectOption = (opt: QuizOption) => {
+    if (feedback !== null || !currentQuestion) return;
+
+    const isCorrect = Boolean(opt.is_correct);
+    const speedBonus = isSpeedMode && isCorrect ? Math.round(timeLeft / 2) : 0;
+    const earned = isCorrect ? (currentQuestion.points || 20) + speedBonus : 0;
+
+    if (isCorrect) {
+      playCorrectSound();
+    } else {
+      playWrongSound();
+    }
+
+    const nextScore = score + earned;
+    const nextCorrect = isCorrect ? correctCount + 1 : correctCount;
+    const nextAnswers: QuizAttemptAnswer[] = [
+      ...answers,
+      {
+        question_id: currentQuestion.id,
+        selected_id: opt.id,
+        is_correct: isCorrect,
+      },
+    ];
+
+    setSelectedId(opt.id);
+    setScore(nextScore);
+    setCorrectCount(nextCorrect);
+    setAnswers(nextAnswers);
+    setFeedback({
+      isCorrect,
+      earned,
+      explanation: opt.explanation,
+    });
+
+    if (isSpeedMode && isCorrect) {
+      setTimeout(() => {
+        advanceQuestion(nextScore, nextCorrect, nextAnswers);
+      }, 900);
+    }
+  };
+
+  if (questions.length === 0) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-playmu-cream p-4 text-playmu-navy">
+        <Card variant="white" className="max-w-md text-center space-y-4">
+          <p className="font-bold">Quiz ini belum memiliki soal.</p>
+          <Link href="/adventure">
+            <Button variant="navy" size="sm">
+              Kembali ke Peta
+            </Button>
+          </Link>
+        </Card>
+      </div>
+    );
+  }
+
+  if (isFinished) {
+    const accuracy = Math.round((correctCount / questions.length) * 100);
+    return (
+      <div className="relative min-h-screen bg-playmu-cream px-4 py-8 text-playmu-navy">
+        <ArabesquePattern className="fixed inset-0 h-full w-full text-playmu-navy opacity-15" />
+
+        <div className="relative z-10 mx-auto max-w-2xl space-y-5">
+          <Card variant="white" className="border-2 border-playmu-gold text-center space-y-4">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-playmu-gold text-playmu-navy-dark shadow-md">
+              <Trophy className="h-8 w-8" />
+            </div>
+
+            <div>
+              <Badge variant={isSpeedMode ? "gold" : "sky"}>
+                {isSpeedMode ? "Mode Siapa Cepat" : "Mode Siapa Tepat"}
+              </Badge>
+              <h1 className="mt-2 text-2xl font-extrabold text-playmu-navy">
+                Quiz Selesai, {studentName}!
+              </h1>
+              <p className="text-sm text-playmu-navy/70">{quiz.title}</p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3 pt-2">
+              <div className="rounded-xl bg-playmu-cream p-3">
+                <p className="text-[11px] font-bold text-playmu-navy/60">Skor Total</p>
+                <p className="text-2xl font-extrabold text-playmu-gold-dark">
+                  {score}
+                </p>
+              </div>
+              <div className="rounded-xl bg-playmu-sage-soft/50 p-3">
+                <p className="text-[11px] font-bold text-playmu-navy/60">Benar</p>
+                <p className="text-2xl font-extrabold text-playmu-sage-dark">
+                  {correctCount}/{questions.length}
+                </p>
+              </div>
+              <div className="rounded-xl bg-playmu-sky-light/50 p-3">
+                <p className="text-[11px] font-bold text-playmu-navy/60">Akurasi</p>
+                <p className="text-2xl font-extrabold text-playmu-navy">
+                  {accuracy}%
+                </p>
+              </div>
+            </div>
+
+            <p className="text-xs text-playmu-navy/60">
+              Waktu penyelesaian: {durationSeconds} detik
+            </p>
+
+            {/* Kata-kata Motivasi / Apresiasi dari Guru */}
+            <div className="rounded-2xl border-2 border-playmu-sage bg-playmu-sage-soft/40 p-4 text-left">
+              <div className="flex items-center gap-2 text-xs font-extrabold text-playmu-sage-dark">
+                <HeartHandshake className="h-4 w-4" />
+                <span>Pesan Motivasi &amp; Apresiasi dari Guru</span>
+              </div>
+              <p className="mt-1.5 text-sm font-medium italic text-playmu-navy">
+                &ldquo;{quiz.motivation_message}&rdquo;
+              </p>
+            </div>
+
+            <div className="flex flex-wrap justify-center gap-2 pt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setCurrentIndex(0);
+                  setScore(0);
+                  setCorrectCount(0);
+                  setAnswers([]);
+                  setSelectedId(null);
+                  setFeedback(null);
+                  setTimeLeft(SPEED_SECONDS_PER_QUESTION);
+                  setIsFinished(false);
+                }}
+              >
+                <RotateCcw className="h-4 w-4" />
+                Ulangi Quiz
+              </Button>
+              <Link href="/adventure">
+                <Button variant="gold" size="sm">
+                  <ArrowLeft className="h-4 w-4" />
+                  Kembali ke Peta Petualangan
+                </Button>
+              </Link>
+            </div>
+          </Card>
+
+          {/* Tinjau Ulang Jawaban */}
+          <Card variant="white" className="space-y-3">
+            <h2 className="text-base font-extrabold text-playmu-navy">
+              Tinjau Ulang Jawaban
+            </h2>
+            {questions.map((q, idx) => {
+              const ans = answers[idx];
+              const correctOpt = q.options.find((o) => o.is_correct);
+              const pickedOpt = q.options.find((o) => o.id === ans?.selected_id);
+              return (
+                <div
+                  key={q.id}
+                  className={cn(
+                    "rounded-xl border p-3.5 text-xs space-y-1.5",
+                    ans?.is_correct
+                      ? "border-playmu-sage bg-playmu-sage-soft/30"
+                      : "border-red-200 bg-red-50/40"
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-extrabold">Soal #{idx + 1}</span>
+                    <Badge variant={ans?.is_correct ? "success" : "gold"}>
+                      {ans?.is_correct ? "Benar" : "Salah"}
+                    </Badge>
+                  </div>
+                  <p className="text-sm font-bold text-playmu-navy">
+                    {q.question}
+                  </p>
+                  <p className="text-playmu-navy/75">
+                    Jawabanmu:{" "}
+                    <strong>
+                      {pickedOpt ? pickedOpt.text : "Tidak terjawab (waktu habis)"}
+                    </strong>
+                  </p>
+                  {!ans?.is_correct && correctOpt && (
+                    <p className="text-playmu-sage-dark font-semibold">
+                      Jawaban Benar: {correctOpt.text}
+                    </p>
+                  )}
+                  {correctOpt?.explanation && (
+                    <p className="text-[11px] text-playmu-navy/70 italic">
+                      Hikmah: {correctOpt.explanation}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative min-h-screen bg-playmu-cream px-4 py-6 text-playmu-navy">
+      <ArabesquePattern className="fixed inset-0 h-full w-full text-playmu-navy opacity-15" />
+
+      <div className="relative z-10 mx-auto max-w-2xl space-y-5">
+        {/* Top Bar */}
+        <div className="flex items-center justify-between gap-3">
+          <Link
+            href="/adventure"
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-playmu-navy/75 hover:text-playmu-navy"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Keluar
+          </Link>
+
+          <Badge variant={isSpeedMode ? "gold" : "sky"}>
+            {isSpeedMode ? (
+              <span className="inline-flex items-center gap-1">
+                <Zap className="h-3.5 w-3.5" /> Siapa Cepat
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1">
+                <Target className="h-3.5 w-3.5" /> Siapa Tepat
+              </span>
+            )}
+          </Badge>
+
+          <span className="text-xs font-extrabold text-playmu-gold-dark">
+            Skor: {score}
+          </span>
+        </div>
+
+        {/* Progress & Timer */}
+        <Card variant="white" className="space-y-3">
+          <div className="flex items-center justify-between text-xs font-bold">
+            <span>
+              Soal {currentIndex + 1} dari {questions.length}
+            </span>
+            {isSpeedMode && (
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 font-extrabold",
+                  timeLeft <= 5 ? "text-red-600 animate-pulse" : "text-playmu-navy"
+                )}
+              >
+                <Clock className="h-3.5 w-3.5" />
+                {timeLeft} detik
+              </span>
+            )}
+          </div>
+          <ProgressBar
+            value={currentIndex + (feedback ? 1 : 0)}
+            max={questions.length}
+            size="sm"
+          />
+
+          {/* Question */}
+          <div className="pt-2">
+            <h2 className="text-lg font-extrabold text-playmu-navy leading-snug">
+              {currentQuestion.question}
+            </h2>
+          </div>
+
+          {/* Options */}
+          <div className="space-y-2.5 pt-2">
+            {currentQuestion.options.map((opt) => {
+              const isSelected = selectedId === opt.id;
+              const showResult = feedback !== null;
+              const isCorrectOpt = Boolean(opt.is_correct);
+
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  disabled={showResult}
+                  onClick={() => handleSelectOption(opt)}
+                  className={cn(
+                    "flex w-full items-center gap-3 rounded-xl border-2 p-3.5 text-left text-sm font-semibold transition-all cursor-pointer",
+                    !showResult &&
+                      "border-playmu-sky-light bg-playmu-cream/30 hover:border-playmu-navy hover:bg-white",
+                    showResult &&
+                      isCorrectOpt &&
+                      "border-playmu-sage-dark bg-playmu-sage-soft text-playmu-sage-dark",
+                    showResult &&
+                      isSelected &&
+                      !isCorrectOpt &&
+                      "border-red-400 bg-red-50 text-red-700",
+                    showResult &&
+                      !isSelected &&
+                      !isCorrectOpt &&
+                      "border-slate-200 bg-slate-50 opacity-60"
+                  )}
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white border border-playmu-sky-light text-xs font-extrabold text-playmu-navy">
+                    {opt.id.toUpperCase()}
+                  </span>
+                  <span className="flex-1">{opt.text}</span>
+                  {showResult && isCorrectOpt && (
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-playmu-sage-dark" />
+                  )}
+                  {showResult && isSelected && !isCorrectOpt && (
+                    <XCircle className="h-5 w-5 shrink-0 text-red-500" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Feedback + Next Button */}
+          {feedback && (
+            <div className="pt-2 space-y-3">
+              <div
+                className={cn(
+                  "rounded-xl border p-3 text-xs font-medium",
+                  feedback.isCorrect
+                    ? "border-playmu-sage bg-playmu-sage-soft/50 text-playmu-sage-dark"
+                    : "border-amber-200 bg-amber-50 text-amber-800"
+                )}
+              >
+                <p className="font-extrabold">
+                  {feedback.isCorrect
+                    ? `Tepat sekali! +${feedback.earned} Poin`
+                    : "Belum tepat."}
+                </p>
+                {feedback.explanation && (
+                  <p className="mt-1">{feedback.explanation}</p>
+                )}
+              </div>
+
+              {(!isSpeedMode || !feedback.isCorrect) && (
+                <Button
+                  variant="gold"
+                  size="md"
+                  block
+                  onClick={() => advanceQuestion(score, correctCount, answers)}
+                >
+                  <span>
+                    {currentIndex + 1 >= questions.length
+                      ? "Lihat Hasil & Pesan Guru"
+                      : "Soal Berikutnya"}
+                  </span>
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}

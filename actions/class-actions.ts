@@ -64,6 +64,35 @@ export async function createNewClass(
     return { success: false, error: "Nama kelas wajib diisi." };
   }
 
+  // Pastikan baris profil guru tersedia di public.teachers sebelum membuat kelas
+  const { data: existingTeacher } = await supabase
+    .from("teachers")
+    .select("id")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (!existingTeacher) {
+    const meta = user.user_metadata as
+      | { full_name?: string; school_name?: string }
+      | undefined;
+    const { error: teacherUpsertError } = await supabase
+      .from("teachers")
+      .upsert({
+        id: user.id,
+        email: user.email ?? "",
+        full_name: meta?.full_name || "Guru PlayMU",
+        school_name: meta?.school_name || null,
+      });
+
+    if (teacherUpsertError) {
+      return {
+        success: false,
+        error:
+          "Profil guru belum terdaftar di database (tabel teachers). Jalankan migrasi SQL 03_teachers_insert_policy.sql di Supabase SQL Editor.",
+      };
+    }
+  }
+
   // Coba buat dengan kode unik acak
   let accessCode = generateRandomAccessCode();
   let attempts = 0;
