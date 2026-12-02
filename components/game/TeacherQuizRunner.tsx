@@ -98,13 +98,172 @@ export default function TeacherQuizRunner({
     existingAttempt?.answers ?? []
   );
   const startedAtRef = useRef<number>(0);
-  useEffect(() => {
-    startedAtRef.current = Date.now();
-  }, []);
+  const cotDeadlineRef = useRef<number | null>(null);
+  const questionDeadlineRef = useRef<number | null>(null);
+  const [isRestored, setIsRestored] = useState(Boolean(existingAttempt));
   const [durationSeconds, setDurationSeconds] = useState(
     existingAttempt?.duration_seconds ?? 0
   );
   const [isFinished, setIsFinished] = useState(Boolean(existingAttempt));
+
+  const progressStorageKey = `playmu_quiz_progress:${quiz.id}:${studentName.trim().toLowerCase()}`;
+
+  // Pulihkan progress & timer dari localStorage saat halaman di-refresh
+  useEffect(() => {
+    if (existingAttempt) {
+      try {
+        localStorage.removeItem(progressStorageKey);
+      } catch {
+        // Abaikan
+      }
+      setIsRestored(true);
+      return;
+    }
+
+    const now = Date.now();
+    try {
+      const raw = localStorage.getItem(progressStorageKey);
+      if (raw) {
+        const saved = JSON.parse(raw) as {
+          currentIndex?: number;
+          answers?: QuizAttemptAnswer[];
+          score?: number;
+          rawPoints?: number;
+          streak?: number;
+          wrongCount?: number;
+          correctCount?: number;
+          selectedId?: string | null;
+          wrongOptionIds?: string[];
+          retryNotice?: string | null;
+          currentQuestionWrongs?: number;
+          feedback?: {
+            isCorrect: boolean;
+            earned: number;
+            explanation?: string;
+          } | null;
+          startedAtMs?: number;
+          cotDeadlineMs?: number | null;
+          questionDeadlineMs?: number | null;
+        };
+
+        const validIndex =
+          typeof saved.currentIndex === "number" &&
+          saved.currentIndex >= 0 &&
+          saved.currentIndex < questions.length;
+
+        if (validIndex) {
+          setCurrentIndex(saved.currentIndex!);
+          if (Array.isArray(saved.answers)) setAnswers(saved.answers);
+          if (typeof saved.score === "number") setScore(saved.score);
+          if (typeof saved.rawPoints === "number") setRawPoints(saved.rawPoints);
+          if (typeof saved.streak === "number") setStreak(saved.streak);
+          if (typeof saved.wrongCount === "number") setWrongCount(saved.wrongCount);
+          if (typeof saved.correctCount === "number") {
+            setCorrectCount(saved.correctCount);
+          }
+          if (saved.selectedId !== undefined) setSelectedId(saved.selectedId);
+          if (Array.isArray(saved.wrongOptionIds)) {
+            setWrongOptionIds(saved.wrongOptionIds);
+          }
+          if (saved.retryNotice !== undefined) setRetryNotice(saved.retryNotice);
+          if (typeof saved.currentQuestionWrongs === "number") {
+            setCurrentQuestionWrongs(saved.currentQuestionWrongs);
+          }
+          if (saved.feedback !== undefined) setFeedback(saved.feedback);
+
+          startedAtRef.current =
+            typeof saved.startedAtMs === "number" && saved.startedAtMs > 0
+              ? saved.startedAtMs
+              : now;
+
+          if (cotTotalSeconds !== null) {
+            const deadline =
+              typeof saved.cotDeadlineMs === "number"
+                ? saved.cotDeadlineMs
+                : now + cotTotalSeconds * 1000;
+            cotDeadlineRef.current = deadline;
+            setCotLeft(Math.max(0, Math.ceil((deadline - now) / 1000)));
+          }
+
+          if (isSpeedMode) {
+            const qDeadline =
+              typeof saved.questionDeadlineMs === "number"
+                ? saved.questionDeadlineMs
+                : now + perQuestionSeconds * 1000;
+            questionDeadlineRef.current = qDeadline;
+            setTimeLeft(Math.max(0, Math.ceil((qDeadline - now) / 1000)));
+          }
+
+          setIsRestored(true);
+          return;
+        }
+      }
+    } catch {
+      // Abaikan jika JSON rusak
+    }
+
+    startedAtRef.current = now;
+    if (cotTotalSeconds !== null) {
+      cotDeadlineRef.current = now + cotTotalSeconds * 1000;
+    }
+    if (isSpeedMode) {
+      questionDeadlineRef.current = now + perQuestionSeconds * 1000;
+    }
+    setIsRestored(true);
+  }, [
+    existingAttempt,
+    progressStorageKey,
+    questions.length,
+    cotTotalSeconds,
+    isSpeedMode,
+    perQuestionSeconds,
+  ]);
+
+  // Simpan progress & deadline ke localStorage setiap kali berubah
+  useEffect(() => {
+    if (!isRestored || isFinished || existingAttempt) return;
+    try {
+      localStorage.setItem(
+        progressStorageKey,
+        JSON.stringify({
+          currentIndex,
+          answers,
+          score,
+          rawPoints,
+          streak,
+          wrongCount,
+          correctCount,
+          selectedId,
+          wrongOptionIds,
+          retryNotice,
+          currentQuestionWrongs,
+          feedback,
+          startedAtMs: startedAtRef.current || Date.now(),
+          cotDeadlineMs: cotDeadlineRef.current,
+          questionDeadlineMs: questionDeadlineRef.current,
+        })
+      );
+    } catch {
+      // Abaikan jika storage penuh
+    }
+  }, [
+    isRestored,
+    isFinished,
+    existingAttempt,
+    progressStorageKey,
+    currentIndex,
+    answers,
+    score,
+    rawPoints,
+    streak,
+    wrongCount,
+    correctCount,
+    selectedId,
+    wrongOptionIds,
+    retryNotice,
+    currentQuestionWrongs,
+    feedback,
+  ]);
 
   const currentQuestion = questions[currentIndex];
 
@@ -122,6 +281,12 @@ export default function TeacherQuizRunner({
       setIsFinished(true);
       playTriumphSound();
 
+      try {
+        localStorage.removeItem(progressStorageKey);
+      } catch {
+        // Abaikan
+      }
+
       void submitTeacherQuizAttempt({
         quizId: quiz.id,
         studentName,
@@ -133,7 +298,7 @@ export default function TeacherQuizRunner({
         answers: finalAnswers,
       });
     },
-    [quiz.id, studentName, questions.length]
+    [quiz.id, studentName, questions.length, progressStorageKey]
   );
 
   const advanceQuestion = useCallback(
@@ -153,14 +318,17 @@ export default function TeacherQuizRunner({
       setRetryNotice(null);
       setCurrentQuestionWrongs(0);
       setFeedback(null);
+      if (isSpeedMode) {
+        questionDeadlineRef.current = Date.now() + perQuestionSeconds * 1000;
+      }
       setTimeLeft(perQuestionSeconds);
     },
-    [currentIndex, questions.length, finishQuiz, perQuestionSeconds]
+    [currentIndex, questions.length, finishQuiz, perQuestionSeconds, isSpeedMode]
   );
 
   // Timer COT (Cut-Off Time) untuk mode Siapa Tepat
   useEffect(() => {
-    if (isSpeedMode || cotTotalSeconds === null || isFinished) {
+    if (!isRestored || isSpeedMode || cotTotalSeconds === null || isFinished) {
       return;
     }
 
@@ -170,10 +338,17 @@ export default function TeacherQuizRunner({
     }
 
     const timer = setInterval(() => {
-      setCotLeft((t) => Math.max(0, t - 1));
+      if (cotDeadlineRef.current !== null) {
+        setCotLeft(
+          Math.max(0, Math.ceil((cotDeadlineRef.current - Date.now()) / 1000))
+        );
+      } else {
+        setCotLeft((t) => Math.max(0, t - 1));
+      }
     }, 1000);
     return () => clearInterval(timer);
   }, [
+    isRestored,
     isSpeedMode,
     cotTotalSeconds,
     isFinished,
@@ -187,7 +362,13 @@ export default function TeacherQuizRunner({
 
   // Timer per soal untuk mode Siapa Cepat
   useEffect(() => {
-    if (!isSpeedMode || isFinished || feedback !== null || !currentQuestion) {
+    if (
+      !isRestored ||
+      !isSpeedMode ||
+      isFinished ||
+      feedback !== null ||
+      !currentQuestion
+    ) {
       return;
     }
 
@@ -213,10 +394,20 @@ export default function TeacherQuizRunner({
     }
 
     const timer = setInterval(() => {
-      setTimeLeft((t) => Math.max(0, t - 1));
+      if (questionDeadlineRef.current !== null) {
+        setTimeLeft(
+          Math.max(
+            0,
+            Math.ceil((questionDeadlineRef.current - Date.now()) / 1000)
+          )
+        );
+      } else {
+        setTimeLeft((t) => Math.max(0, t - 1));
+      }
     }, 1000);
     return () => clearInterval(timer);
   }, [
+    isRestored,
     isSpeedMode,
     isFinished,
     feedback,
