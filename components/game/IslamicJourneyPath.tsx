@@ -63,7 +63,7 @@ export function IslamicJourneyPath({
       )}
     >
       {/* Header Jalur Perjalanan */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <div
             className={cn(
@@ -104,7 +104,7 @@ export function IslamicJourneyPath({
       </div>
 
       {/* Winding Stepping-Stones Trail */}
-      <div className="relative overflow-x-auto pb-2 pt-5">
+      <div className="relative overflow-x-auto pb-2 pt-10 ">
         <div className="mx-auto flex min-w-max items-center justify-center px-3">
           {Array.from({ length: totalSteps }).map((_, idx) => {
             const ans = answers[idx];

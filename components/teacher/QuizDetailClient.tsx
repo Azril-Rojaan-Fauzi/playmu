@@ -45,6 +45,22 @@ function escapeCsv(val: string | number): string {
     : s;
 }
 
+function getAttemptWrongCount(a: TeacherQuizAttempt): number {
+  if (typeof a.wrong_count === "number") return a.wrong_count;
+  if (Array.isArray(a.answers) && a.answers.length > 0) {
+    return a.answers.reduce(
+      (sum, item) => sum + (item.wrong_attempts ?? (item.is_correct ? 0 : 1)),
+      0
+    );
+  }
+  return Math.max(0, a.total_questions - a.correct_count);
+}
+
+function formatDurationMinutes(seconds: number): string {
+  const mins = seconds / 60;
+  return `${mins.toFixed(2)} menit`;
+}
+
 export default function QuizDetailClient({
   teacher,
   quiz,
@@ -90,13 +106,21 @@ export default function QuizDetailClient({
     };
   }, [quiz.id]);
 
-  // Urutkan peringkat: skor tertinggi, lalu durasi tercepat
+  const isSpeedMode = quiz.game_mode === "siapa_cepat";
+
+  // Urutkan peringkat:
+  // - Mode siapa_tepat: jumlah salah terendah ke terbanyak, lalu skor tertinggi, lalu durasi tercepat
+  // - Mode siapa_cepat: skor tertinggi, lalu durasi tercepat
   const rankedAttempts = useMemo(() => {
     return [...attempts].sort((a, b) => {
+      if (!isSpeedMode) {
+        const wrongDiff = getAttemptWrongCount(a) - getAttemptWrongCount(b);
+        if (wrongDiff !== 0) return wrongDiff;
+      }
       if (b.score !== a.score) return b.score - a.score;
       return a.duration_seconds - b.duration_seconds;
     });
-  }, [attempts]);
+  }, [attempts, isSpeedMode]);
 
   const topScorer = rankedAttempts[0] ?? null;
 
@@ -123,21 +147,25 @@ export default function QuizDetailClient({
       ["Jenjang / Gerbang", `Kelas ${quiz.grade_level} - ${quiz.gate === "al_islam" ? "Al-Islam" : "Kemuhammadiyahan"}`].map(escapeCsv).join(","),
       ["Mode Quiz", quiz.game_mode === "siapa_cepat" ? "Siapa Cepat" : "Siapa Tepat"].map(escapeCsv).join(","),
       "",
-      ["Peringkat", "Nama Siswa", "Skor Total", "Jawaban Benar", "Total Soal", "Akurasi (%)", "Durasi (detik)", "Waktu Selesai"].map(escapeCsv).join(","),
+      ["Peringkat", "Nama Siswa", "Skor Total", "Jawaban Benar", "Jumlah Salah", "Total Soal", "Akurasi (%)", "Durasi (Menit)", "Waktu Selesai"].map(escapeCsv).join(","),
       ...rankedAttempts.map((a, idx) => {
         const acc =
           a.total_questions > 0
             ? Math.round((a.correct_count / a.total_questions) * 100)
             : 0;
+        const wrongs = getAttemptWrongCount(a);
         return [
           idx + 1,
           a.student_name,
           a.score,
           a.correct_count,
+          wrongs,
           a.total_questions,
           `${acc}%`,
-          a.duration_seconds,
-          new Date(a.completed_at).toLocaleString("id-ID"),
+          (a.duration_seconds / 60).toFixed(2),
+          new Date(a.completed_at).toLocaleString("id-ID", {
+            timeZone: "Asia/Jakarta",
+          }),
         ]
           .map(escapeCsv)
           .join(",");
@@ -261,6 +289,18 @@ export default function QuizDetailClient({
                 <Trophy className="h-4 w-4 text-playmu-gold-dark" />
                 Rata-rata Skor: {avgScore}
               </span>
+              {quiz.time_limit_seconds && quiz.time_limit_seconds > 0 && (
+                <span className="flex items-center gap-1.5">
+                  <Clock className="h-4 w-4 text-playmu-navy/60" />
+                  {isSpeedMode
+                    ? `Waktu per Soal: ${
+                        quiz.time_limit_seconds >= 60
+                          ? `${(quiz.time_limit_seconds / 60).toFixed(1).replace(/\.0$/, "")} menit`
+                          : `${quiz.time_limit_seconds} detik`
+                      }`
+                    : `Batas COT: ${Math.round(quiz.time_limit_seconds / 60)} menit`}
+                </span>
+              )}
             </div>
 
             <div className="flex items-start gap-2.5 rounded-xl border border-playmu-sage bg-playmu-sage-soft/40 p-3 text-xs">
@@ -290,14 +330,18 @@ export default function QuizDetailClient({
                 </div>
                 <div>
                   <p className="text-[11px] font-extrabold uppercase tracking-wider text-playmu-gold-dark">
-                    Peraih Nilai Tertinggi Saat Ini
+                    {isSpeedMode
+                      ? "Peraih Nilai Tertinggi Saat Ini"
+                      : "Peringkat #1 (Kesalahan Paling Sedikit)"}
                   </p>
                   <h2 className="text-lg font-extrabold text-playmu-navy">
                     {topScorer.student_name}
                   </h2>
                   <p className="text-xs text-playmu-navy/70">
-                    Benar {topScorer.correct_count}/{topScorer.total_questions} soal
-                    &bull; Waktu {topScorer.duration_seconds} detik
+                    {isSpeedMode
+                      ? `Benar ${topScorer.correct_count}/${topScorer.total_questions} soal`
+                      : `Salah ${getAttemptWrongCount(topScorer)}x`}
+                    {" "}&bull; Waktu {formatDurationMinutes(topScorer.duration_seconds)}
                   </p>
                 </div>
               </div>
@@ -341,8 +385,11 @@ export default function QuizDetailClient({
                     <th className="px-4 py-3">Nama Siswa</th>
                     <th className="px-4 py-3 text-center">Skor Total</th>
                     <th className="px-4 py-3 text-center">Benar</th>
+                    {!isSpeedMode && (
+                      <th className="px-4 py-3 text-center">Jumlah Salah</th>
+                    )}
                     <th className="px-4 py-3 text-center">Akurasi</th>
-                    <th className="px-4 py-3 text-center">Durasi</th>
+                    <th className="px-4 py-3 text-center">Waktu (Menit)</th>
                     <th className="px-4 py-3">Waktu Selesai</th>
                   </tr>
                 </thead>
@@ -352,6 +399,7 @@ export default function QuizDetailClient({
                       a.total_questions > 0
                         ? Math.round((a.correct_count / a.total_questions) * 100)
                         : 0;
+                    const wrongs = getAttemptWrongCount(a);
                     return (
                       <tr
                         key={a.id}
@@ -385,6 +433,13 @@ export default function QuizDetailClient({
                         <td className="px-4 py-3 text-center font-semibold">
                           {a.correct_count}/{a.total_questions}
                         </td>
+                        {!isSpeedMode && (
+                          <td className="px-4 py-3 text-center">
+                            <Badge variant={wrongs === 0 ? "success" : "gold"}>
+                              {wrongs}x salah
+                            </Badge>
+                          </td>
+                        )}
                         <td className="px-4 py-3 text-center">
                           <Badge variant={accuracy >= 70 ? "success" : "gold"}>
                             {accuracy}%
@@ -393,15 +448,19 @@ export default function QuizDetailClient({
                         <td className="px-4 py-3 text-center text-xs text-playmu-navy/70">
                           <span className="inline-flex items-center gap-1">
                             <Clock className="h-3.5 w-3.5 text-playmu-navy/40" />
-                            {a.duration_seconds} dtk
+                            {formatDurationMinutes(a.duration_seconds)}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-xs text-playmu-navy/60">
+                        <td
+                          suppressHydrationWarning
+                          className="px-4 py-3 text-xs text-playmu-navy/60"
+                        >
                           {new Date(a.completed_at).toLocaleString("id-ID", {
                             day: "numeric",
                             month: "short",
                             hour: "2-digit",
                             minute: "2-digit",
+                            timeZone: "Asia/Jakarta",
                           })}
                         </td>
                       </tr>

@@ -8,6 +8,7 @@ export interface TeacherQuiz {
   grade_level: GradeLevel;
   gate: GateType;
   game_mode: GameMode;
+  time_limit_seconds?: number | null;
   motivation_message: string;
   access_code: string;
   is_active: boolean;
@@ -28,6 +29,7 @@ export interface QuizAttemptAnswer {
   question_id: string;
   selected_id: string | null;
   is_correct: boolean;
+  wrong_attempts?: number;
 }
 
 export interface TeacherQuizAttempt {
@@ -36,6 +38,7 @@ export interface TeacherQuizAttempt {
   student_name: string;
   score: number;
   correct_count: number;
+  wrong_count?: number;
   total_questions: number;
   duration_seconds: number;
   answers?: QuizAttemptAnswer[] | null;
@@ -60,6 +63,7 @@ export interface CreateTeacherQuizInput {
   grade_level: GradeLevel;
   gate: GateType;
   game_mode: GameMode;
+  time_limit_seconds?: number | null;
   motivation_message: string;
   questions: CreateQuizQuestionInput[];
 }

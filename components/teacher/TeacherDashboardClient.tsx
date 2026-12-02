@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Plus,
@@ -33,7 +34,6 @@ import {
   deleteTeacherQuiz,
   toggleTeacherQuizStatus,
 } from "@/actions/quiz-actions";
-import CreateQuizModal from "@/components/teacher/CreateQuizModal";
 import type { Teacher } from "@/types/database";
 import type { TeacherQuizWithStats } from "@/types/quiz";
 
@@ -56,7 +56,6 @@ export default function TeacherDashboardClient({
 }: TeacherDashboardClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [showCreateModal, setShowCreateModal] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const handleCopyCode = async (quizId: string, code: string) => {
@@ -153,14 +152,12 @@ export default function TeacherDashboardClient({
             <HelpCircle className="h-5 w-5" />
             Daftar Quiz Saya
           </h2>
-          <Button
-            variant="gold"
-            size="sm"
-            onClick={() => setShowCreateModal(true)}
-          >
-            <Plus className="h-4 w-4" />
-            Buat Quiz Baru
-          </Button>
+          <Link href="/teacher/quiz/create">
+            <Button variant="gold" size="sm">
+              <Plus className="h-4 w-4" />
+              Buat Quiz Baru
+            </Button>
+          </Link>
         </div>
 
         {/* Quiz Cards */}
@@ -308,11 +305,6 @@ export default function TeacherDashboardClient({
           </div>
         )}
       </main>
-
-      <CreateQuizModal
-        open={showCreateModal}
-        onClose={() => setShowCreateModal(false)}
-      />
     </div>
   );
 }

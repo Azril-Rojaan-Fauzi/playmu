@@ -178,23 +178,38 @@ export async function createTeacherQuiz(
     accessCode = generateQuizCode();
   }
 
-  const { data: quiz, error: quizError } = await db
+  const quizPayload = {
+    teacher_id: user.id,
+    title: input.title.trim(),
+    description: input.description?.trim() || null,
+    grade_level: input.grade_level,
+    gate: input.gate,
+    game_mode: input.game_mode,
+    time_limit_seconds: input.time_limit_seconds ?? null,
+    motivation_message:
+      input.motivation_message?.trim() ||
+      "MasyaAllah, luar biasa semangat belajarmu! Teruslah berprestasi.",
+    access_code: accessCode,
+    is_active: true,
+  };
+
+  let { data: quiz, error: quizError } = await db
     .from("teacher_quizzes")
-    .insert({
-      teacher_id: user.id,
-      title: input.title.trim(),
-      description: input.description?.trim() || null,
-      grade_level: input.grade_level,
-      gate: input.gate,
-      game_mode: input.game_mode,
-      motivation_message:
-        input.motivation_message?.trim() ||
-        "MasyaAllah, luar biasa semangat belajarmu! Teruslah berprestasi.",
-      access_code: accessCode,
-      is_active: true,
-    })
+    .insert(quizPayload)
     .select()
     .single();
+
+  if (quizError && quizError.message?.includes("time_limit_seconds")) {
+    const { time_limit_seconds: _omit, ...fallbackPayload } = quizPayload;
+    void _omit;
+    const retry = await db
+      .from("teacher_quizzes")
+      .insert(fallbackPayload)
+      .select()
+      .single();
+    quiz = retry.data;
+    quizError = retry.error;
+  }
 
   if (quizError || !quiz) {
     return {
@@ -448,6 +463,7 @@ export async function submitTeacherQuizAttempt(input: {
   studentName: string;
   score: number;
   correctCount: number;
+  wrongCount?: number;
   totalQuestions: number;
   durationSeconds: number;
   answers: QuizAttemptAnswer[];
@@ -471,20 +487,34 @@ export async function submitTeacherQuizAttempt(input: {
   }
 
   const clampedScore = Math.min(100, Math.max(0, Math.round(input.score)));
+  const attemptPayload = {
+    quiz_id: input.quizId,
+    student_name: cleanName,
+    score: clampedScore,
+    correct_count: input.correctCount,
+    wrong_count: Math.max(0, Math.round(input.wrongCount ?? 0)),
+    total_questions: input.totalQuestions,
+    duration_seconds: Math.max(1, Math.round(input.durationSeconds)),
+    answers: input.answers,
+  };
 
-  const { data, error } = await db
+  let { data, error } = await db
     .from("teacher_quiz_attempts")
-    .insert({
-      quiz_id: input.quizId,
-      student_name: cleanName,
-      score: clampedScore,
-      correct_count: input.correctCount,
-      total_questions: input.totalQuestions,
-      duration_seconds: Math.max(1, Math.round(input.durationSeconds)),
-      answers: input.answers,
-    })
+    .insert(attemptPayload)
     .select()
     .single();
+
+  if (error && error.message?.includes("wrong_count")) {
+    const { wrong_count: _omit, ...fallbackAttempt } = attemptPayload;
+    void _omit;
+    const retry = await db
+      .from("teacher_quiz_attempts")
+      .insert(fallbackAttempt)
+      .select()
+      .single();
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error) {
     return { success: false, error: error.message };

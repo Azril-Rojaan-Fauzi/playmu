@@ -42,6 +42,14 @@ interface TeacherQuizRunnerProps {
 
 const SPEED_SECONDS_PER_QUESTION = 15;
 
+function formatCountdown(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  if (m === 0) return `${rem} detik`;
+  return `${m}:${String(rem).padStart(2, "0")}`;
+}
+
 export default function TeacherQuizRunner({
   quiz,
   questions,
@@ -49,10 +57,23 @@ export default function TeacherQuizRunner({
   existingAttempt = null,
 }: TeacherQuizRunnerProps) {
   const isSpeedMode = quiz.game_mode === "siapa_cepat";
+  const perQuestionSeconds = isSpeedMode
+    ? quiz.time_limit_seconds && quiz.time_limit_seconds > 0
+      ? quiz.time_limit_seconds
+      : SPEED_SECONDS_PER_QUESTION
+    : 0;
+  const cotTotalSeconds =
+    !isSpeedMode && quiz.time_limit_seconds && quiz.time_limit_seconds > 0
+      ? quiz.time_limit_seconds
+      : null;
 
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(SPEED_SECONDS_PER_QUESTION);
+  const [timeLeft, setTimeLeft] = useState(perQuestionSeconds);
+  const [cotLeft, setCotLeft] = useState(cotTotalSeconds ?? 0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [wrongOptionIds, setWrongOptionIds] = useState<string[]>([]);
+  const [retryNotice, setRetryNotice] = useState<string | null>(null);
+  const [currentQuestionWrongs, setCurrentQuestionWrongs] = useState(0);
   const [feedback, setFeedback] = useState<{
     isCorrect: boolean;
     earned: number;
@@ -62,6 +83,14 @@ export default function TeacherQuizRunner({
   const [score, setScore] = useState(existingAttempt?.score ?? 0);
   const [rawPoints, setRawPoints] = useState(0);
   const [streak, setStreak] = useState(0);
+  const [wrongCount, setWrongCount] = useState(
+    existingAttempt?.wrong_count ??
+    existingAttempt?.answers?.reduce(
+      (sum, a) => sum + (a.wrong_attempts ?? (a.is_correct ? 0 : 1)),
+      0
+    ) ??
+    0
+  );
   const [correctCount, setCorrectCount] = useState(
     existingAttempt?.correct_count ?? 0
   );
@@ -83,6 +112,7 @@ export default function TeacherQuizRunner({
     (
       finalScore: number,
       finalCorrect: number,
+      finalWrong: number,
       finalAnswers: QuizAttemptAnswer[]
     ) => {
       const elapsed = startedAtRef.current
@@ -97,6 +127,7 @@ export default function TeacherQuizRunner({
         studentName,
         score: finalScore,
         correctCount: finalCorrect,
+        wrongCount: finalWrong,
         totalQuestions: questions.length,
         durationSeconds: elapsed,
         answers: finalAnswers,
@@ -106,20 +137,55 @@ export default function TeacherQuizRunner({
   );
 
   const advanceQuestion = useCallback(
-    (nextScore: number, nextCorrect: number, nextAnswers: QuizAttemptAnswer[]) => {
+    (
+      nextScore: number,
+      nextCorrect: number,
+      nextWrong: number,
+      nextAnswers: QuizAttemptAnswer[]
+    ) => {
       if (currentIndex + 1 >= questions.length) {
-        finishQuiz(nextScore, nextCorrect, nextAnswers);
+        finishQuiz(nextScore, nextCorrect, nextWrong, nextAnswers);
         return;
       }
       setCurrentIndex((i) => i + 1);
       setSelectedId(null);
+      setWrongOptionIds([]);
+      setRetryNotice(null);
+      setCurrentQuestionWrongs(0);
       setFeedback(null);
-      setTimeLeft(SPEED_SECONDS_PER_QUESTION);
+      setTimeLeft(perQuestionSeconds);
     },
-    [currentIndex, questions.length, finishQuiz]
+    [currentIndex, questions.length, finishQuiz, perQuestionSeconds]
   );
 
-  // Timer untuk mode Siapa Cepat
+  // Timer COT (Cut-Off Time) untuk mode Siapa Tepat
+  useEffect(() => {
+    if (isSpeedMode || cotTotalSeconds === null || isFinished) {
+      return;
+    }
+
+    if (cotLeft <= 0) {
+      finishQuiz(score, correctCount, wrongCount, answers);
+      return;
+    }
+
+    const timer = setInterval(() => {
+      setCotLeft((t) => Math.max(0, t - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [
+    isSpeedMode,
+    cotTotalSeconds,
+    isFinished,
+    cotLeft,
+    finishQuiz,
+    score,
+    correctCount,
+    wrongCount,
+    answers,
+  ]);
+
+  // Timer per soal untuk mode Siapa Cepat
   useEffect(() => {
     if (!isSpeedMode || isFinished || feedback !== null || !currentQuestion) {
       return;
@@ -128,10 +194,13 @@ export default function TeacherQuizRunner({
     if (timeLeft <= 0) {
       playWrongSound();
       setStreak(0);
+      const nextWrong = wrongCount + 1;
+      setWrongCount(nextWrong);
       const timeoutAnswer: QuizAttemptAnswer = {
         question_id: currentQuestion.id,
         selected_id: null,
         is_correct: false,
+        wrong_attempts: 1,
       };
       const nextAnswers = [...answers, timeoutAnswer];
       setAnswers(nextAnswers);
@@ -147,14 +216,37 @@ export default function TeacherQuizRunner({
       setTimeLeft((t) => Math.max(0, t - 1));
     }, 1000);
     return () => clearInterval(timer);
-  }, [isSpeedMode, isFinished, feedback, currentQuestion, timeLeft, answers]);
+  }, [
+    isSpeedMode,
+    isFinished,
+    feedback,
+    currentQuestion,
+    timeLeft,
+    answers,
+    wrongCount,
+  ]);
 
   const totalMaxPoints = questions.reduce((sum, q) => sum + (q.points || 20), 0);
 
   const handleSelectOption = (opt: QuizOption) => {
     if (feedback !== null || !currentQuestion) return;
+    if (!isSpeedMode && wrongOptionIds.includes(opt.id)) return;
 
     const isCorrect = Boolean(opt.is_correct);
+
+    // Mode Siapa Tepat: jika salah, siswa harus mencoba lagi sampai menemukan jawaban benar
+    if (!isSpeedMode && !isCorrect) {
+      playWrongSound();
+      setStreak(0);
+      setWrongOptionIds((prev) => [...prev, opt.id]);
+      setWrongCount((w) => w + 1);
+      setCurrentQuestionWrongs((cw) => cw + 1);
+      setRetryNotice(
+        "Belum tepat! Coba pilih jawaban lain hingga menemukan jawaban yang benar."
+      );
+      return;
+    }
+
     const questionPoints = isCorrect ? currentQuestion.points || 20 : 0;
     const nextRawPoints = rawPoints + questionPoints;
     const nextScore =
@@ -163,12 +255,16 @@ export default function TeacherQuizRunner({
         : 0;
     const earned = Math.max(0, nextScore - score);
 
+    let nextWrong = wrongCount;
     if (isCorrect) {
       playCorrectSound();
       setStreak((s) => s + 1);
+      setRetryNotice(null);
     } else {
       playWrongSound();
       setStreak(0);
+      nextWrong = wrongCount + 1;
+      setWrongCount(nextWrong);
     }
 
     const nextCorrect = isCorrect ? correctCount + 1 : correctCount;
@@ -178,6 +274,7 @@ export default function TeacherQuizRunner({
         question_id: currentQuestion.id,
         selected_id: opt.id,
         is_correct: isCorrect,
+        wrong_attempts: !isSpeedMode ? currentQuestionWrongs : isCorrect ? 0 : 1,
       },
     ];
 
@@ -194,7 +291,7 @@ export default function TeacherQuizRunner({
 
     if (isSpeedMode && isCorrect) {
       setTimeout(() => {
-        advanceQuestion(nextScore, nextCorrect, nextAnswers);
+        advanceQuestion(nextScore, nextCorrect, nextWrong, nextAnswers);
       }, 900);
     }
   };
@@ -258,7 +355,9 @@ export default function TeacherQuizRunner({
             </div>
 
             <p className="text-xs text-playmu-navy/60">
-              Waktu penyelesaian: {durationSeconds} detik
+              Waktu penyelesaian: {durationSeconds} detik (
+              {(durationSeconds / 60).toFixed(2)} menit)
+              {!isSpeedMode && ` • Total percobaan salah: ${wrongCount}x`}
             </p>
 
             {/* Kata-kata Motivasi / Apresiasi dari Guru */}
@@ -431,7 +530,7 @@ export default function TeacherQuizRunner({
             <span className="rounded-full bg-playmu-cream px-3 py-1 text-playmu-navy">
               Pos #{currentIndex + 1} dari {questions.length}
             </span>
-            {isSpeedMode && (
+            {isSpeedMode ? (
               <span
                 className={cn(
                   "inline-flex items-center gap-1 rounded-full px-3 py-1 font-extrabold",
@@ -441,8 +540,22 @@ export default function TeacherQuizRunner({
                 )}
               >
                 <Clock className="h-3.5 w-3.5" />
-                {timeLeft} detik
+                {formatCountdown(timeLeft)}
               </span>
+            ) : (
+              cotTotalSeconds !== null && (
+                <span
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full px-3 py-1 font-extrabold",
+                    cotLeft <= 60
+                      ? "bg-red-100 text-red-600 animate-pulse"
+                      : "bg-playmu-sage-soft text-playmu-sage-dark"
+                  )}
+                >
+                  <Clock className="h-3.5 w-3.5" />
+                  Sisa Waktu: {formatCountdown(cotLeft)}
+                </span>
+              )
             )}
           </div>
 
@@ -457,6 +570,7 @@ export default function TeacherQuizRunner({
           <div className="space-y-2.5 pt-1">
             {currentQuestion.options.map((opt) => {
               const isSelected = selectedId === opt.id;
+              const isTriedWrong = !isSpeedMode && wrongOptionIds.includes(opt.id);
               const showResult = feedback !== null;
               const isCorrectOpt = Boolean(opt.is_correct);
 
@@ -464,29 +578,36 @@ export default function TeacherQuizRunner({
                 <button
                   key={opt.id}
                   type="button"
-                  disabled={showResult}
+                  disabled={showResult || isTriedWrong}
                   onClick={() => handleSelectOption(opt)}
                   className={cn(
                     "flex w-full items-center gap-3 rounded-2xl border-2 border-b-4 p-3.5 text-left text-sm font-semibold transition-all cursor-pointer active:translate-y-0.5 active:border-b-2",
                     !showResult &&
-                      "border-playmu-sky-light bg-playmu-cream/35 hover:border-playmu-navy hover:bg-white",
+                    !isTriedWrong &&
+                    "border-playmu-sky-light bg-playmu-cream/35 hover:border-playmu-navy hover:bg-white",
+                    !showResult &&
+                    isTriedWrong &&
+                    "border-red-300 bg-red-50 text-red-600 opacity-75 cursor-not-allowed",
                     showResult &&
-                      isCorrectOpt &&
-                      "border-playmu-sage-dark bg-playmu-sage-soft text-playmu-sage-dark",
+                    isCorrectOpt &&
+                    "border-playmu-sage-dark bg-playmu-sage-soft text-playmu-sage-dark",
                     showResult &&
-                      isSelected &&
-                      !isCorrectOpt &&
-                      "border-red-400 bg-red-50 text-red-700",
+                    isSelected &&
+                    !isCorrectOpt &&
+                    "border-red-400 bg-red-50 text-red-700",
                     showResult &&
-                      !isSelected &&
-                      !isCorrectOpt &&
-                      "border-slate-200 bg-slate-50 opacity-60"
+                    !isSelected &&
+                    !isCorrectOpt &&
+                    "border-slate-200 bg-slate-50 opacity-60"
                   )}
                 >
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white border border-playmu-sky-light text-xs font-extrabold text-playmu-navy shadow-2xs">
                     {opt.id.toUpperCase()}
                   </span>
                   <span className="flex-1">{opt.text}</span>
+                  {isTriedWrong && !showResult && (
+                    <XCircle className="h-5 w-5 shrink-0 text-red-500" />
+                  )}
                   {showResult && isCorrectOpt && (
                     <CheckCircle2 className="h-5 w-5 shrink-0 text-playmu-sage-dark" />
                   )}
@@ -497,6 +618,13 @@ export default function TeacherQuizRunner({
               );
             })}
           </div>
+
+          {/* Retry Notice for Mode Siapa Tepat */}
+          {!feedback && retryNotice && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-bold text-amber-800">
+              {retryNotice}
+            </div>
+          )}
 
           {/* Feedback + Checkpoint + Next Button */}
           {feedback && (
@@ -531,7 +659,9 @@ export default function TeacherQuizRunner({
                   variant="gold"
                   size="md"
                   block
-                  onClick={() => advanceQuestion(score, correctCount, answers)}
+                  onClick={() =>
+                    advanceQuestion(score, correctCount, wrongCount, answers)
+                  }
                 >
                   <span>
                     {currentIndex + 1 >= questions.length
