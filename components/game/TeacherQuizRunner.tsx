@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
@@ -16,6 +18,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { Modal } from "@/components/ui/Modal";
 import { ArabesquePattern } from "@/components/decorations/ArabesquePattern";
 import { IslamicJourneyPath } from "@/components/game/IslamicJourneyPath";
 import { submitTeacherQuizAttempt } from "@/actions/quiz-actions";
@@ -56,6 +59,8 @@ export default function TeacherQuizRunner({
   studentName,
   existingAttempt = null,
 }: TeacherQuizRunnerProps) {
+  const router = useRouter();
+  const [exitModalOpen, setExitModalOpen] = useState(false);
   const isSpeedMode = quiz.game_mode === "siapa_cepat";
   const perQuestionSeconds = isSpeedMode
     ? quiz.time_limit_seconds && quiz.time_limit_seconds > 0
@@ -676,13 +681,14 @@ export default function TeacherQuizRunner({
       <div className="relative z-10 mx-auto max-w-2xl space-y-5">
         {/* Top Bar */}
         <div className="flex items-center justify-between gap-3">
-          <Link
-            href="/adventure"
-            className="inline-flex items-center gap-1.5 text-sm font-bold text-playmu-navy/75 hover:text-playmu-navy"
+          <button
+            type="button"
+            onClick={() => setExitModalOpen(true)}
+            className="inline-flex items-center gap-1.5 text-sm font-bold text-playmu-navy/75 hover:text-playmu-navy cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
             Keluar
-          </Link>
+          </button>
 
           <Badge variant={isSpeedMode ? "gold" : "sky"}>
             {isSpeedMode ? (
@@ -866,6 +872,44 @@ export default function TeacherQuizRunner({
           )}
         </Card>
       </div>
+
+      {/* Pop-up Konfirmasi Keluar Quiz */}
+      <Modal
+        open={exitModalOpen}
+        onClose={() => setExitModalOpen(false)}
+        title="Keluar dari Quiz?"
+        maxWidth="max-w-sm"
+      >
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <p className="leading-relaxed">
+              Apakah kamu yakin ingin keluar dari quiz ini sekarang? Progress dan waktu pengerjaan tetap tersimpan sementara jika kamu kembali lagi.
+            </p>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="gold"
+              size="sm"
+              onClick={() => setExitModalOpen(false)}
+            >
+              Batal, Lanjut Quiz
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setExitModalOpen(false);
+                router.push("/adventure");
+              }}
+            >
+              Ya, Keluar
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

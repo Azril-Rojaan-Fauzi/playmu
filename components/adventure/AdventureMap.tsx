@@ -302,24 +302,24 @@ export function AdventureMap({ data }: AdventureMapProps) {
                       const typeInfo =
                         ch.challenge_type === "mystery_chest"
                           ? {
-                              label: "Peti Misteri",
-                              Icon: Gift,
-                              badge: "gold" as const,
-                            }
+                            label: "Peti Misteri",
+                            Icon: Gift,
+                            badge: "gold" as const,
+                          }
                           : ch.challenge_type === "case_card"
                             ? {
-                                label: "Kartu Kasus",
-                                Icon: ScrollText,
-                                badge: "sage" as const,
-                              }
+                              label: "Kartu Kasus",
+                              Icon: ScrollText,
+                              badge: "sage" as const,
+                            }
                             : {
-                                label:
-                                  ch.game_mode === "siapa_cepat"
-                                    ? "Kuis Siapa Cepat"
-                                    : "Kuis Siapa Tepat",
-                                Icon: Swords,
-                                badge: "sky" as const,
-                              };
+                              label:
+                                ch.game_mode === "siapa_cepat"
+                                  ? "Kuis Siapa Cepat"
+                                  : "Kuis Siapa Tepat",
+                              Icon: Swords,
+                              badge: "sky" as const,
+                            };
 
                       const NodeIcon = isDone
                         ? CheckCircle2
@@ -340,7 +340,7 @@ export function AdventureMap({ data }: AdventureMapProps) {
                                 ? "border-playmu-gold bg-playmu-cream hover:shadow-md hover:-translate-y-0.5 cursor-pointer"
                                 : "border-slate-200 bg-slate-50/80 opacity-65 cursor-not-allowed",
                             isHighlighted &&
-                              "ring-4 ring-playmu-gold animate-pulse"
+                            "ring-4 ring-playmu-gold animate-pulse"
                           )}
                         >
                           <div
@@ -541,8 +541,8 @@ export function AdventureMap({ data }: AdventureMapProps) {
                 const accuracy =
                   attempt.total_questions > 0
                     ? Math.round(
-                        (attempt.correct_count / attempt.total_questions) * 100
-                      )
+                      (attempt.correct_count / attempt.total_questions) * 100
+                    )
                     : 0;
                 const isCepat = quizInfo?.game_mode === "siapa_cepat";
                 const gate = quizInfo?.gate ?? activeGate;
@@ -616,7 +616,7 @@ export function AdventureMap({ data }: AdventureMapProps) {
                             Durasi
                           </p>
                           <p className="text-sm font-extrabold text-playmu-navy">
-                            {attempt.duration_seconds} dtk
+                            {(attempt.duration_seconds / 60).toFixed(2)} mnt
                           </p>
                         </div>
                       </div>
@@ -666,17 +666,17 @@ export function AdventureMap({ data }: AdventureMapProps) {
         <div>
           {activeGate === "al_islam"
             ? renderGateSection(
-                "al_islam",
-                "Gerbang Al-Islam",
-                "Al-Qur'an, Akidah, Akhlak & Fiqih Ibadah",
-                activeGateModules
-              )
+              "al_islam",
+              "Gerbang Al-Islam",
+              "Al-Qur'an, Akidah, Akhlak & Fiqih Ibadah",
+              activeGateModules
+            )
             : renderGateSection(
-                "kemuhammadiyahan",
-                "Gerbang Kemuhammadiyahan",
-                "Sejarah, Tokoh, Amal Usaha & Kepribadian",
-                activeGateModules
-              )}
+              "kemuhammadiyahan",
+              "Gerbang Kemuhammadiyahan",
+              "Sejarah, Tokoh, Amal Usaha & Kepribadian",
+              activeGateModules
+            )}
         </div>
       </main>
 

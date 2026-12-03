@@ -293,12 +293,11 @@ export default function QuizDetailClient({
                 <span className="flex items-center gap-1.5">
                   <Clock className="h-4 w-4 text-playmu-navy/60" />
                   {isSpeedMode
-                    ? `Waktu per Soal: ${
-                        quiz.time_limit_seconds >= 60
-                          ? `${(quiz.time_limit_seconds / 60).toFixed(1).replace(/\.0$/, "")} menit`
-                          : `${quiz.time_limit_seconds} detik`
-                      }`
-                    : `Batas COT: ${Math.round(quiz.time_limit_seconds / 60)} menit`}
+                    ? `Waktu per Soal: ${quiz.time_limit_seconds >= 60
+                      ? `${(quiz.time_limit_seconds / 60).toFixed(1).replace(/\.0$/, "")} menit`
+                      : `${quiz.time_limit_seconds} detik`
+                    }`
+                    : `Batas Waktu: ${Math.round(quiz.time_limit_seconds / 60)} menit`}
                 </span>
               )}
             </div>
@@ -411,15 +410,14 @@ export default function QuizDetailClient({
                       >
                         <td className="px-4 py-3">
                           <span
-                            className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${
-                              idx === 0
+                            className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-xs font-extrabold ${idx === 0
                                 ? "bg-playmu-gold text-playmu-navy-dark"
                                 : idx === 1
                                   ? "bg-slate-200 text-slate-700"
                                   : idx === 2
                                     ? "bg-amber-200/70 text-amber-900"
                                     : "bg-playmu-cream text-playmu-navy/70"
-                            }`}
+                              }`}
                           >
                             {idx + 1}
                           </span>
@@ -498,11 +496,10 @@ export default function QuizDetailClient({
                   {q.options.map((opt) => (
                     <div
                       key={opt.id}
-                      className={`rounded-lg px-2.5 py-1.5 text-xs ${
-                        opt.is_correct
+                      className={`rounded-lg px-2.5 py-1.5 text-xs ${opt.is_correct
                           ? "bg-playmu-sage-soft font-bold text-playmu-sage-dark border border-playmu-sage"
                           : "bg-white text-playmu-navy/75 border border-playmu-sky-light/50"
-                      }`}
+                        }`}
                     >
                       {opt.id.toUpperCase()}. {opt.text}
                     </div>
