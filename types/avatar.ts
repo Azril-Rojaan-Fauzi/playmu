@@ -2,8 +2,8 @@ export type AvatarGender = "ikhwan" | "akhwat";
 
 export type AvatarSkinTone = "light" | "medium" | "tan";
 
-export type IkhwanHeadStyle = "peci" | "kopiah" | "sorban";
-export type AkhwatHijabStyle = "bergo" | "segiempat" | "pashmina";
+export type IkhwanHeadStyle = "peci" | "kopiah";
+export type AkhwatHijabStyle = "bergo" | "segiempat";
 
 export type AkhwatTopStyle = "gamis" | "baju_muslim";
 
@@ -41,13 +41,11 @@ export const SKIN_TONES: { id: AvatarSkinTone; label: string; hex: string }[] = 
 export const IKHWAN_HEAD_OPTIONS: { id: IkhwanHeadStyle; label: string }[] = [
   { id: "peci", label: "Peci" },
   { id: "kopiah", label: "Kopiah" },
-  { id: "sorban", label: "Sorban" },
 ];
 
 export const AKHWAT_HIJAB_OPTIONS: { id: AkhwatHijabStyle; label: string }[] = [
   { id: "bergo", label: "Bergo" },
   { id: "segiempat", label: "Segiempat" },
-  { id: "pashmina", label: "Pashmina" },
 ];
 
 export const AKHWAT_TOP_OPTIONS: { id: AkhwatTopStyle; label: string }[] = [

@@ -14,7 +14,14 @@ export function loadAvatarConfig(sessionId?: string): MuslimAvatarConfig {
       localStorage.getItem(AVATAR_STORAGE_PREFIX);
     if (!raw) return DEFAULT_AVATAR_CONFIG;
     const parsed = JSON.parse(raw) as Partial<MuslimAvatarConfig>;
-    return { ...DEFAULT_AVATAR_CONFIG, ...parsed };
+    const merged = { ...DEFAULT_AVATAR_CONFIG, ...parsed };
+    if (merged.ikhwanHead !== "peci" && merged.ikhwanHead !== "kopiah") {
+      merged.ikhwanHead = DEFAULT_AVATAR_CONFIG.ikhwanHead;
+    }
+    if (merged.akhwatHijab !== "bergo" && merged.akhwatHijab !== "segiempat") {
+      merged.akhwatHijab = DEFAULT_AVATAR_CONFIG.akhwatHijab;
+    }
+    return merged;
   } catch {
     return DEFAULT_AVATAR_CONFIG;
   }

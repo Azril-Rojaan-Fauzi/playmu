@@ -108,9 +108,9 @@ export function AvatarCustomizerModal({
         {isIkhwan ? (
           <div className="space-y-2">
             <p className="text-xs font-extrabold text-playmu-navy">
-              Penutup Kepala (Kopiah / Peci / Sorban)
+              Penutup Kepala (Kopiah / Peci)
             </p>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {IKHWAN_HEAD_OPTIONS.map((opt) => (
                 <button
                   key={opt.id}
@@ -136,7 +136,7 @@ export function AvatarCustomizerModal({
               <p className="text-xs font-extrabold text-playmu-navy">
                 Gaya Kerudung
               </p>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {AKHWAT_HIJAB_OPTIONS.map((opt) => (
                   <button
                     key={opt.id}

@@ -235,9 +235,7 @@ export function MuslimAvatar({
               d={
                 config.akhwatHijab === "bergo"
                   ? "M32 44 C33 22, 47 8, 60 8 C73 8, 87 22, 88 44 C86 55, 83 62, 81 67 C86 76, 89 84, 85 91 Q60 109 35 91 C31 84, 34 76, 39 67 C37 62, 34 55, 32 44 Z"
-                  : config.akhwatHijab === "pashmina"
-                    ? "M33 43 C34 22, 47 8, 60 8 C73 8, 86 22, 87 43 C85 54, 82 61, 80 66 C85 75, 87 82, 83 88 Q60 103 37 88 C33 82, 35 75, 40 66 C38 61, 35 54, 33 43 Z"
-                    : "M33 43 C34 22, 47 8, 60 8 C73 8, 86 22, 87 43 C85 54, 82 61, 80 66 C85 75, 86 81, 82 87 Q60 102 38 87 C34 81, 35 75, 40 66 C38 61, 35 54, 33 43 Z"
+                  : "M33 43 C34 22, 47 8, 60 8 C73 8, 86 22, 87 43 C85 54, 82 61, 80 66 C85 75, 86 81, 82 87 Q60 102 38 87 C34 81, 35 75, 40 66 C38 61, 35 54, 33 43 Z"
               }
               fill={`url(#hijab-${uid})`}
             />
@@ -361,33 +359,6 @@ export function MuslimAvatar({
                 />
               </g>
             )}
-
-            {config.ikhwanHead === "sorban" && (
-              <g>
-                <path
-                  d="M33 33 C32 11, 88 11, 87 33 Q60 36 33 33 Z"
-                  fill={`url(#kopiah-${uid})`}
-                />
-                <path
-                  d="M35 25 Q60 20 85 25"
-                  fill="none"
-                  stroke="#CBD5E1"
-                  strokeWidth="2"
-                />
-                <path
-                  d="M39 20 Q60 15.5 81 20"
-                  fill="none"
-                  stroke="#D4AF37"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                />
-                {/* Tail draping on right shoulder */}
-                <path
-                  d="M79 31 L87 67 Q81 71 75 68 L74 34 Z"
-                  fill="#F1F5F9"
-                />
-              </g>
-            )}
           </g>
         )}
 
@@ -433,13 +404,6 @@ export function MuslimAvatar({
                 r="2.3"
                 fill="#EAB308"
                 opacity="0.9"
-              />
-            )}
-
-            {config.akhwatHijab === "pashmina" && (
-              <path
-                d="M39 58 Q53 72 72 64 L79 92 Q64 96 54 90 Z"
-                fill={`url(#hijab-${uid})`}
               />
             )}
           </g>
