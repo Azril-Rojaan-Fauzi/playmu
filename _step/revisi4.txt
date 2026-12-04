@@ -1,0 +1,58 @@
+# Revisi 4 — Peta Board-Game Quiz Interaktif (Tema Hutan, Laut, Gurun)
+
+Ubah pengalaman pengerjaan quiz siswa dari alur linear biasa menjadi **Peta Petualangan Board-Game Interaktif** dengan titik-titik bulat (*nodes*) di atas jalan berkelok, di mana siswa bebas memilih urutan soal dan harus menyelesaikan soal yang dibuka sebelum berpindah ke titik lain.
+
+---
+
+## 1. Skema Database & Tipe Data
+- Buat migrasi SQL baru `supabase/migrations/06_quiz_map_theme.sql`:
+  - Tambahkan kolom `map_theme TEXT NOT NULL DEFAULT 'hutan' CHECK (map_theme IN ('hutan', 'laut', 'gurun'))` pada tabel `public.teacher_quizzes`.
+- Perbarui `types/quiz.ts`:
+  - Tambahkan tipe `export type QuizMapTheme = "hutan" | "laut" | "gurun";`.
+  - Tambahkan field opsional `map_theme?: QuizMapTheme;` pada `TeacherQuiz` dan `CreateTeacherQuizInput`.
+- Perbarui `actions/quiz-actions.ts`:
+  - Simpan `map_theme` di `createTeacherQuiz` (sertakan fallback aman jika kolom `map_theme` belum dimigrasi di Supabase agar tidak error).
+
+## 2. Pilihan Tema Peta pada Halaman Buat Quiz Guru (`/teacher/quiz/create`)
+- Pada `components/teacher/CreateQuizPageClient.tsx`, tambahkan bagian pemilihan **Tema Peta Petualangan** dengan 3 pilihan visual yang jelas:
+  1. **Hutan / Desa Hijau (`hutan`)** — rumput hijau, pepohonan, rumah/masjid, dan jalur jalan berkelok.
+  2. **Laut & Kepulauan (`laut`)** — lautan biru, ombak, pulau-pulau kecil, perahu, dan jembatan penghubung.
+  3. **Gurun Pasir & Oasis (`gurun`)** — bukit pasir keemasan, pohon kurma, tenda/kubah, dan jalur kafilah.
+- Kirimkan `map_theme` yang dipilih saat guru menyimpan & menerbitkan quiz.
+
+## 3. Komponen Peta Board-Game SVG Bertema (`components/game/QuizBoardMap.tsx`)
+Buat komponen peta interaktif bertema *board-game* (menggunakan SVG + Tailwind CSS agar ringan dan responsif di desktop maupun HP):
+- **Latar & Dekorasi Sesuai `map_theme`:**
+  - `hutan`: hamparan rumput hijau, pepohonan, rumah/masjid kecil, sungai kecil, dan jalan setapak abu-abu berkelok.
+  - `laut`: perairan biru bertingkat, pulau-pulau pasir kecil, perahu/mercusuar, dan jembatan kayu/batu penghubung antar titik.
+  - `gurun`: bukit pasir hangat, kaktus/kurma, oasis biru kecil, kubah/tenda kafilah, dan jalur batu gurun berkelok.
+- **Titik Bulat (*Nodes*) di Sepanjang Jalur:**
+  - Jumlah titik bulat menyesuaikan jumlah soal quiz (`questions.length`), ditempatkan secara responsif di sepanjang jalur berkelok (dapat di-scroll horizontal/vertikal dengan nyaman di HP).
+  - Status visual tiap titik bulat:
+    - **Belum dikerjakan (Terbuka):** warna oranye cerah (`#F97316`), bisa diklik kapan saja dalam urutan bebas (tidak harus berurutan).
+    - **Sedang Aktif:** lingkaran biru/emas berdenyut dengan **avatar Muslim siswa (`<MuslimAvatar size="xs" />`) berdiri di atas titik tersebut**.
+    - **Sudah Selesai:**
+      - Benar: warna kuning emas / hijau zamrud dengan ikon bintang/ceklis.
+      - Salah *(mode Siapa Cepat)*: warna amber/merah lembut dengan penanda selesai, tidak dapat diklik ulang.
+- Tampilkan indikator progres di bagian atas peta (misal: `X / Y Pos Selesai`, skor saat ini, streak, dan sisa waktu COT untuk mode *Siapa Tepat*).
+
+## 4. Alur Pengerjaan Soal Berbasis Pop-up & Kunci Titik (`components/game/TeacherQuizRunner.tsx`)
+Perbarui `TeacherQuizRunner.tsx` agar terhubung dengan `QuizBoardMap`:
+- **Tampilan Utama Saat Quiz Berlangsung:**
+  - Menampilkan `QuizBoardMap` sebagai layar utama (disertai header keluar dengan konfirmasi modal, badge mode, dan timer COT jika mode *Siapa Tepat*).
+  - Siswa dapat mengklik **titik bulat oranye mana saja** yang belum selesai (tidak harus urut dari #1).
+- **Pop-up Tantangan Soal (`Modal`):**
+  - Saat sebuah titik diklik, buka pop-up modal berisi pertanyaan, 4 pilihan jawaban taktil, serta timer per soal (jika mode *Siapa Cepat*).
+  - **Aturan Wajib Selesai Sebelum Pindah:**
+    - Selama soal di titik yang sedang dibuka belum selesai, pop-up **tidak bisa ditutup** untuk pindah ke titik lain (hilangkan tombol X / nonaktifkan klik luar saat soal aktif, atau beri pesan bahwa pos ini harus diselesaikan dulu).
+    - **Mode Siapa Tepat:** siswa tetap wajib menemukan jawaban benar sebelum titik dianggap selesai (pilihan salah ditandai & dihitung ke `wrongCount`).
+    - **Mode Siapa Cepat:** jika waktu habis atau siswa memilih jawaban (benar maupun salah), titik tersebut langsung dianggap selesai dan menampilkan ringkasan singkat + tombol tutup/kembali ke peta (atau otomatis kembali ke peta).
+  - Setelah titik selesai, pop-up tertutup, titik berubah menjadi status selesai, avatar siswa berpindah ke titik terakhir yang dikerjakan, dan siswa dapat memilih titik oranye lainnya.
+- **Selesai Quiz:**
+  - Begitu seluruh titik (`questions.length`) selesai dikerjakan (atau waktu COT habis pada mode *Siapa Tepat*), quiz otomatis selesai, menyimpan `TeacherQuizAttempt` ke database, dan menampilkan layar hasil + detail soal seperti biasa.
+- **Persistensi Refresh (`localStorage`):**
+  - Simpan `completedQuestionIds` (daftar ID soal yang sudah selesai), `activeQuestionId` (titik yang sedang dibuka jika siswa me-refresh saat pop-up terbuka), `answers`, `score`, `wrongCount`, serta `cotDeadlineMs` / `questionDeadlineMs` ke `localStorage` agar refresh halaman tidak mengulang progress maupun waktu.
+
+## 5. Verifikasi
+- Pastikan seluruh teks UI berbahasa Indonesia dan tidak ada *hydration mismatch*.
+- Jalankan `npm run build` (`npm.cmd run build` di Windows) dan pastikan selesai tanpa error TypeScript maupun build.
