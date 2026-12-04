@@ -29,7 +29,7 @@ const THEME_META: Record<
     label: string;
     Icon: typeof Trees;
     badgeClass: string;
-    skyBg: string;
+    bgImage: string;
     roadOuter: string;
     roadInner: string;
     roadDash: string;
@@ -39,28 +39,28 @@ const THEME_META: Record<
     label: "Tema Hutan & Desa Hijau",
     Icon: Trees,
     badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-300",
-    skyBg: "#7BC950",
-    roadOuter: "#6B7280",
-    roadInner: "#D6D3D1",
-    roadDash: "#F5F5F4",
+    bgImage: "/images/maps/hutan.jpg",
+    roadOuter: "rgba(68, 49, 29, 0.78)",
+    roadInner: "rgba(245, 222, 179, 0.88)",
+    roadDash: "rgba(255, 251, 235, 0.9)",
   },
   laut: {
     label: "Tema Laut & Kepulauan",
     Icon: Waves,
     badgeClass: "bg-sky-100 text-sky-800 border-sky-300",
-    skyBg: "#0EA5E9",
-    roadOuter: "#92400E",
-    roadInner: "#FDE68A",
-    roadDash: "#B45309",
+    bgImage: "/images/maps/laut.jpg",
+    roadOuter: "rgba(120, 53, 15, 0.82)",
+    roadInner: "rgba(253, 230, 138, 0.9)",
+    roadDash: "rgba(180, 83, 9, 0.75)",
   },
   gurun: {
     label: "Tema Gurun Pasir & Oasis",
     Icon: Sun,
     badgeClass: "bg-amber-100 text-amber-800 border-amber-300",
-    skyBg: "#F59E0B",
-    roadOuter: "#9A3412",
-    roadInner: "#FDBA74",
-    roadDash: "#FFF7ED",
+    bgImage: "/images/maps/gurun.jpg",
+    roadOuter: "rgba(124, 45, 18, 0.8)",
+    roadInner: "rgba(254, 215, 170, 0.9)",
+    roadDash: "rgba(255, 247, 237, 0.9)",
   },
 };
 
@@ -173,264 +173,35 @@ export function QuizBoardMap({
       <div className="relative overflow-hidden rounded-3xl border-4 border-white shadow-lg">
         <div className="overflow-x-auto overscroll-x-contain">
           <div
-            className="relative select-none"
-            style={{ width: `${mapWidth}px`, height: `${mapHeight}px` }}
+            className="relative w-full select-none"
+            style={{ minWidth: `${mapWidth}px`, height: `${mapHeight}px` }}
           >
-            {/* SVG Background Scenery + Winding Road */}
+            {/* Stardew Valley-style Pixel Art Background */}
+            <div
+              className={cn(
+                "absolute inset-0 bg-center",
+                questions.length <= 6 ? "bg-cover bg-no-repeat" : "bg-repeat-x"
+              )}
+              style={{
+                backgroundImage: `url(${meta.bgImage})`,
+                backgroundSize: questions.length <= 6 ? "cover" : "auto 100%",
+                imageRendering: "pixelated",
+              }}
+            />
+            <div className="absolute inset-0 bg-black/10" />
+
+            {/* SVG Winding Dashed Connector Line */}
             <svg
               viewBox={`0 0 ${mapWidth} ${mapHeight}`}
               className="absolute inset-0 h-full w-full"
               preserveAspectRatio="none"
             >
-              <defs>
-                <linearGradient id="hutan-bg" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#86EFAC" />
-                  <stop offset="45%" stopColor="#65B741" />
-                  <stop offset="100%" stopColor="#4D9B2A" />
-                </linearGradient>
-                <linearGradient id="laut-bg" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#7DD3FC" />
-                  <stop offset="50%" stopColor="#0EA5E9" />
-                  <stop offset="100%" stopColor="#0369A1" />
-                </linearGradient>
-                <linearGradient id="gurun-bg" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#FDE68A" />
-                  <stop offset="55%" stopColor="#FBBF24" />
-                  <stop offset="100%" stopColor="#D97706" />
-                </linearGradient>
-              </defs>
-
-              {/* Base Biome Background */}
-              <rect
-                width={mapWidth}
-                height={mapHeight}
-                fill={
-                  theme === "laut"
-                    ? "url(#laut-bg)"
-                    : theme === "gurun"
-                      ? "url(#gurun-bg)"
-                      : "url(#hutan-bg)"
-                }
-              />
-
-              {/* Biome-specific Scenery */}
-              {theme === "hutan" && (
-                <g>
-                  {/* Rolling hills */}
-                  <ellipse
-                    cx={mapWidth * 0.2}
-                    cy={340}
-                    rx={260}
-                    ry={70}
-                    fill="#438A22"
-                    opacity="0.45"
-                  />
-                  <ellipse
-                    cx={mapWidth * 0.72}
-                    cy={345}
-                    rx={300}
-                    ry={75}
-                    fill="#438A22"
-                    opacity="0.4"
-                  />
-                  {/* Small winding stream at top right */}
-                  <path
-                    d={`M ${mapWidth - 190} 0 Q ${mapWidth - 130} 45 ${mapWidth - 60} 35 T ${mapWidth} 80`}
-                    fill="none"
-                    stroke="#38BDF8"
-                    strokeWidth="18"
-                    strokeLinecap="round"
-                    opacity="0.7"
-                  />
-                  {/* Trees & Houses along the map */}
-                  {coords.map((c, idx) => {
-                    const topY = c.y > 180 ? c.y - 82 : c.y + 68;
-                    const clampedY = Math.max(42, Math.min(315, topY));
-                    return idx % 2 === 0 ? (
-                      /* Rumah / Pendopo kecil */
-                      <g
-                        key={`scenery-${idx}`}
-                        transform={`translate(${c.x - 24}, ${clampedY - 22})`}
-                      >
-                        <rect
-                          x="6"
-                          y="16"
-                          width="36"
-                          height="24"
-                          rx="3"
-                          fill="#FEF3C7"
-                          stroke="#78350F"
-                          strokeWidth="1.5"
-                        />
-                        <polygon
-                          points="2,18 24,2 46,18"
-                          fill={idx % 4 === 0 ? "#EA580C" : "#2563EB"}
-                          stroke="#78350F"
-                          strokeWidth="1.5"
-                        />
-                        <rect
-                          x="19"
-                          y="26"
-                          width="10"
-                          height="14"
-                          rx="1.5"
-                          fill="#92400E"
-                        />
-                      </g>
-                    ) : (
-                      /* Pohon rindang */
-                      <g
-                        key={`scenery-${idx}`}
-                        transform={`translate(${c.x + 12}, ${clampedY - 18})`}
-                      >
-                        <rect
-                          x="11"
-                          y="20"
-                          width="8"
-                          height="16"
-                          rx="2"
-                          fill="#78350F"
-                        />
-                        <circle cx="15" cy="14" r="14" fill="#15803D" />
-                        <circle cx="9" cy="18" r="10" fill="#16A34A" />
-                        <circle cx="21" cy="18" r="10" fill="#22C55E" />
-                      </g>
-                    );
-                  })}
-                </g>
-              )}
-
-              {theme === "laut" && (
-                <g>
-                  {/* Ocean waves */}
-                  {Array.from({ length: Math.ceil(mapWidth / 140) }).map(
-                    (_, i) => (
-                      <path
-                        key={`wave-${i}`}
-                        d={`M ${i * 140 + 20} ${65 + (i % 2) * 210} Q ${i * 140 + 45} ${55 + (i % 2) * 210} ${i * 140 + 70} ${65 + (i % 2) * 210}`}
-                        fill="none"
-                        stroke="rgba(255,255,255,0.45)"
-                        strokeWidth="3.5"
-                        strokeLinecap="round"
-                      />
-                    )
-                  )}
-                  {/* Sandy islands beneath each node */}
-                  {coords.map((c, idx) => (
-                    <g key={`island-${idx}`}>
-                      <ellipse
-                        cx={c.x}
-                        cy={c.y + 8}
-                        rx="48"
-                        ry="26"
-                        fill="#FDE68A"
-                        stroke="#F59E0B"
-                        strokeWidth="2"
-                      />
-                      {idx % 2 === 1 && (
-                        /* Little sailboat near island */
-                        <g transform={`translate(${c.x + 34}, ${c.y - 46})`}>
-                          <path
-                            d="M 0 18 L 24 18 L 20 25 L 4 25 Z"
-                            fill="#78350F"
-                          />
-                          <polygon points="12,2 12,17 22,17" fill="#FFFFFF" />
-                        </g>
-                      )}
-                    </g>
-                  ))}
-                </g>
-              )}
-
-              {theme === "gurun" && (
-                <g>
-                  {/* Sand dune curves */}
-                  <path
-                    d={`M 0 120 Q ${mapWidth * 0.25} 60 ${mapWidth * 0.5} 125 T ${mapWidth} 100 L ${mapWidth} 0 L 0 0 Z`}
-                    fill="#FEF3C7"
-                    opacity="0.45"
-                  />
-                  <path
-                    d={`M 0 320 Q ${mapWidth * 0.3} 275 ${mapWidth * 0.65} 325 T ${mapWidth} 295 L ${mapWidth} 360 L 0 360 Z`}
-                    fill="#B45309"
-                    opacity="0.22"
-                  />
-                  {/* Oasis pond */}
-                  <ellipse
-                    cx={mapWidth * 0.45}
-                    cy={75}
-                    rx="58"
-                    ry="22"
-                    fill="#38BDF8"
-                    stroke="#0284C7"
-                    strokeWidth="2.5"
-                  />
-                  {/* Palm trees & desert domes */}
-                  {coords.map((c, idx) => {
-                    const topY = c.y > 180 ? c.y - 78 : c.y + 66;
-                    const clampedY = Math.max(46, Math.min(312, topY));
-                    return idx % 2 === 0 ? (
-                      /* Pohon kurma */
-                      <g
-                        key={`desert-${idx}`}
-                        transform={`translate(${c.x - 10}, ${clampedY - 22})`}
-                      >
-                        <path
-                          d="M12 36 Q15 22 13 10"
-                          fill="none"
-                          stroke="#78350F"
-                          strokeWidth="4.5"
-                          strokeLinecap="round"
-                        />
-                        <path
-                          d="M13 10 Q2 6 0 15 M13 10 Q24 6 26 15 M13 10 Q13 0 6 3 M13 10 Q18 0 22 4"
-                          fill="none"
-                          stroke="#15803D"
-                          strokeWidth="3.5"
-                          strokeLinecap="round"
-                        />
-                      </g>
-                    ) : (
-                      /* Tenda / Kubah kafilah */
-                      <g
-                        key={`desert-${idx}`}
-                        transform={`translate(${c.x + 8}, ${clampedY - 16})`}
-                      >
-                        <polygon
-                          points="0,24 18,4 36,24"
-                          fill="#FFFBEB"
-                          stroke="#9A3412"
-                          strokeWidth="1.5"
-                        />
-                        <polygon points="14,24 18,12 22,24" fill="#9A3412" />
-                      </g>
-                    );
-                  })}
-                </g>
-              )}
-
-              {/* Winding Board-Game Road */}
               <path
                 d={roadPath}
                 fill="none"
-                stroke={meta.roadOuter}
-                strokeWidth="30"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d={roadPath}
-                fill="none"
-                stroke={meta.roadInner}
-                strokeWidth="22"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d={roadPath}
-                fill="none"
-                stroke={meta.roadDash}
-                strokeWidth="3"
+                stroke="#FFFFFF"
+                strokeOpacity="0.92"
+                strokeWidth="3.5"
                 strokeDasharray="10 10"
                 strokeLinecap="round"
               />
@@ -451,7 +222,10 @@ export function QuizBoardMap({
                 <div
                   key={q.id}
                   className="absolute -translate-x-1/2 -translate-y-1/2"
-                  style={{ left: `${coord.x}px`, top: `${coord.y}px` }}
+                  style={{
+                    left: `${(coord.x / mapWidth) * 100}%`,
+                    top: `${(coord.y / mapHeight) * 100}%`,
+                  }}
                 >
                   {/* Avatar Siswa berdiri di atas titik aktif/terakhir */}
                   {showAvatarHere && (
