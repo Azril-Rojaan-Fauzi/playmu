@@ -24,6 +24,7 @@ import { QuizBoardMap } from "@/components/game/QuizBoardMap";
 import { submitTeacherQuizAttempt } from "@/actions/quiz-actions";
 import {
   playCorrectSound,
+  playTapSound,
   playTriumphSound,
   playWrongSound,
 } from "@/lib/sound";
@@ -73,6 +74,9 @@ export default function TeacherQuizRunner({
       : null;
 
   const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
+  const [movingToQuestionId, setMovingToQuestionId] = useState<string | null>(
+    null
+  );
   const [lastCompletedQuestionId, setLastCompletedQuestionId] = useState<
     string | null
   >(null);
@@ -321,24 +325,34 @@ export default function TeacherQuizRunner({
     [quiz.id, studentName, questions.length, progressStorageKey]
   );
 
-  // Buka titik bulat di peta
+  // Buka titik bulat di peta dengan animasi menyusuri garis path terlebih dahulu
   const handleSelectNode = (question: TeacherQuizQuestion) => {
-    // Jika titik sudah selesai atau masih ada soal aktif yg belum selesai, blokir
+    // Jika titik sudah selesai, masih ada soal aktif, atau sedang bergerak, blokir
     if (answersByQuestionId[question.id]) return;
-    if (activeQuestionId !== null) return;
+    if (activeQuestionId !== null || movingToQuestionId !== null) return;
 
-    setActiveQuestionId(question.id);
-    setSelectedId(null);
-    setWrongOptionIds([]);
-    setRetryNotice(null);
-    setCurrentQuestionWrongs(0);
-    setFeedback(null);
-
-    if (isSpeedMode) {
-      questionDeadlineRef.current = Date.now() + perQuestionSeconds * 1000;
-      setTimeLeft(perQuestionSeconds);
-    }
+    playTapSound();
+    setMovingToQuestionId(question.id);
   };
+
+  // Dipanggil tepat setelah animasi avatar benar-benar sampai di pos tujuan
+  const handleArriveAtNode = useCallback(
+    (questionId: string) => {
+      setMovingToQuestionId(null);
+      setActiveQuestionId(questionId);
+      setSelectedId(null);
+      setWrongOptionIds([]);
+      setRetryNotice(null);
+      setCurrentQuestionWrongs(0);
+      setFeedback(null);
+
+      if (isSpeedMode) {
+        questionDeadlineRef.current = Date.now() + perQuestionSeconds * 1000;
+        setTimeLeft(perQuestionSeconds);
+      }
+    },
+    [isSpeedMode, perQuestionSeconds]
+  );
 
   // Tutup pop-up soal setelah titik selesai & cek apakah seluruh titik selesai
   const completeActiveNodeAndReturnToMap = useCallback(
@@ -796,9 +810,11 @@ export default function TeacherQuizRunner({
           questions={questions}
           answersByQuestionId={answersByQuestionId}
           activeQuestionId={activeQuestionId}
+          movingToQuestionId={movingToQuestionId}
           lastCompletedQuestionId={lastCompletedQuestionId}
           streak={streak}
           onSelectNode={handleSelectNode}
+          onArriveAtNode={handleArriveAtNode}
         />
       </div>
 
