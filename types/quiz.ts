@@ -1,5 +1,7 @@
 import type { GameMode, GateType, GradeLevel, QuizOption } from "@/types/database";
 
+export type QuizMapTheme = "hutan" | "laut" | "gurun";
+
 export interface TeacherQuiz {
   id: string;
   teacher_id: string;
@@ -9,6 +11,7 @@ export interface TeacherQuiz {
   gate: GateType;
   game_mode: GameMode;
   time_limit_seconds?: number | null;
+  map_theme?: QuizMapTheme;
   motivation_message: string;
   access_code: string;
   is_active: boolean;
@@ -64,6 +67,7 @@ export interface CreateTeacherQuizInput {
   gate: GateType;
   game_mode: GameMode;
   time_limit_seconds?: number | null;
+  map_theme?: QuizMapTheme;
   motivation_message: string;
   questions: CreateQuizQuestionInput[];
 }

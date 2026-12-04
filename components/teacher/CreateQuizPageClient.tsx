@@ -10,8 +10,11 @@ import {
   Clock,
   Plus,
   Sparkles,
+  Sun,
   Target,
   Trash2,
+  Trees,
+  Waves,
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -28,6 +31,7 @@ import type {
   QuizOption,
   Teacher,
 } from "@/types/database";
+import type { QuizMapTheme } from "@/types/quiz";
 
 interface DraftQuestion {
   question: string;
@@ -60,6 +64,7 @@ export default function CreateQuizPageClient({
   const [gradeLevel, setGradeLevel] = useState<GradeLevel>("VII");
   const [gate, setGate] = useState<GateType>("al_islam");
   const [gameMode, setGameMode] = useState<GameMode>("siapa_tepat");
+  const [mapTheme, setMapTheme] = useState<QuizMapTheme>("hutan");
 
   // Pengaturan waktu global di bagian atas
   // Mode siapa_tepat -> COT dalam menit (0 = tanpa batas)
@@ -192,6 +197,7 @@ export default function CreateQuizPageClient({
         gate,
         game_mode: gameMode,
         time_limit_seconds: timeLimitSeconds,
+        map_theme: mapTheme,
         motivation_message: motivation.trim(),
         questions: formattedQuestions,
       });
@@ -361,6 +367,71 @@ export default function CreateQuizPageClient({
                     </p>
                   </div>
                 </button>
+              </div>
+
+              {/* Tema Peta Petualangan */}
+              <div className="space-y-2">
+                <label className="block text-xs font-bold text-playmu-navy">
+                  Tema Peta Petualangan Quiz
+                </label>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  {[
+                    {
+                      id: "hutan" as QuizMapTheme,
+                      label: "Hutan & Desa Hijau",
+                      desc: "Rumput hijau, pepohonan, masjid, & jalan berkelok",
+                      Icon: Trees,
+                      activeClass:
+                        "border-emerald-600 bg-emerald-50 text-emerald-900",
+                      iconClass: "text-emerald-600",
+                    },
+                    {
+                      id: "laut" as QuizMapTheme,
+                      label: "Laut & Kepulauan",
+                      desc: "Lautan biru, pulau pasir, perahu, & jembatan",
+                      Icon: Waves,
+                      activeClass: "border-sky-600 bg-sky-50 text-sky-900",
+                      iconClass: "text-sky-600",
+                    },
+                    {
+                      id: "gurun" as QuizMapTheme,
+                      label: "Gurun Pasir & Oasis",
+                      desc: "Bukit pasir keemasan, kurma, & tenda kafilah",
+                      Icon: Sun,
+                      activeClass:
+                        "border-amber-600 bg-amber-50 text-amber-900",
+                      iconClass: "text-amber-600",
+                    },
+                  ].map((item) => {
+                    const active = mapTheme === item.id;
+                    const Icon = item.Icon;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setMapTheme(item.id)}
+                        className={cn(
+                          "flex items-start gap-3 rounded-2xl border-2 p-3 text-left transition-all cursor-pointer",
+                          active
+                            ? `${item.activeClass} shadow-xs`
+                            : "border-playmu-cream-dark bg-white hover:border-playmu-sky"
+                        )}
+                      >
+                        <Icon
+                          className={cn("mt-0.5 h-5 w-5 shrink-0", item.iconClass)}
+                        />
+                        <div>
+                          <p className="text-xs font-extrabold text-playmu-navy">
+                            {item.label}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-playmu-navy/70 leading-snug">
+                            {item.desc}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Pengaturan Waktu Global sesuai Mode */}

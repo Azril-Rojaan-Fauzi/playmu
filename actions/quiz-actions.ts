@@ -186,6 +186,7 @@ export async function createTeacherQuiz(
     gate: input.gate,
     game_mode: input.game_mode,
     time_limit_seconds: input.time_limit_seconds ?? null,
+    map_theme: input.map_theme ?? "hutan",
     motivation_message:
       input.motivation_message?.trim() ||
       "MasyaAllah, luar biasa semangat belajarmu! Teruslah berprestasi.",
@@ -199,9 +200,18 @@ export async function createTeacherQuiz(
     .select()
     .single();
 
-  if (quizError && quizError.message?.includes("time_limit_seconds")) {
-    const { time_limit_seconds: _omit, ...fallbackPayload } = quizPayload;
-    void _omit;
+  if (
+    quizError &&
+    (quizError.message?.includes("time_limit_seconds") ||
+      quizError.message?.includes("map_theme"))
+  ) {
+    const fallbackPayload: Record<string, unknown> = { ...quizPayload };
+    if (quizError.message?.includes("time_limit_seconds")) {
+      delete fallbackPayload.time_limit_seconds;
+    }
+    if (quizError.message?.includes("map_theme")) {
+      delete fallbackPayload.map_theme;
+    }
     const retry = await db
       .from("teacher_quizzes")
       .insert(fallbackPayload)
