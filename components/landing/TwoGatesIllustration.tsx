@@ -1,7 +1,14 @@
+import Link from "next/link";
 import { IslamicCrescent } from "@/components/decorations/IslamicCrescent";
 import { SunIcon } from "@/components/decorations/SunIcon";
 import { LanternIcon } from "@/components/decorations/LanternIcon";
 import { BookOpen, Sparkles } from "lucide-react";
+
+const GRADES = [
+  { slug: "vii", label: "Kelas VII" },
+  { slug: "viii", label: "Kelas VIII" },
+  { slug: "ix", label: "Kelas IX" },
+];
 
 /**
  * Ilustrasi dua gerbang utama PlayMU:
@@ -37,15 +44,22 @@ export function TwoGatesIllustration() {
             </p>
           </div>
 
-          {/* Pilar bawah gerbang */}
-          <div className="mt-5 flex items-center justify-center gap-2 border-t border-playmu-sky/50 pt-3 text-xs font-semibold text-playmu-navy/70">
-            <span>Al-Qur&apos;an</span>
-            <span>•</span>
-            <span>Akidah</span>
-            <span>•</span>
-            <span>Akhlak</span>
-            <span>•</span>
-            <span>Fiqih</span>
+          {/* Tombol Materi per Kelas */}
+          <div className="mt-5 border-t border-playmu-sky/50 pt-4 space-y-2.5">
+            <p className="text-center text-xs font-extrabold text-playmu-navy">
+              Baca Materi Al-Islam:
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {GRADES.map((g) => (
+                <Link
+                  key={g.slug}
+                  href={`/materi/al-islam/${g.slug}`}
+                  className="inline-flex items-center justify-center rounded-xl border-2 border-playmu-navy/20 bg-white px-2.5 py-2 text-xs font-extrabold text-playmu-navy shadow-2xs transition-all hover:border-playmu-navy hover:bg-playmu-navy hover:text-white"
+                >
+                  {g.label}
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -69,15 +83,22 @@ export function TwoGatesIllustration() {
             </p>
           </div>
 
-          {/* Pilar bawah gerbang */}
-          <div className="mt-5 flex items-center justify-center gap-2 border-t border-playmu-sage/40 pt-3 text-xs font-semibold text-playmu-sage-dark">
-            <span>Sejarah</span>
-            <span>•</span>
-            <span>Tokoh</span>
-            <span>•</span>
-            <span>Amal Usaha</span>
-            <span>•</span>
-            <span>IPM</span>
+          {/* Tombol Materi per Kelas */}
+          <div className="mt-5 border-t border-playmu-sage/40 pt-4 space-y-2.5">
+            <p className="text-center text-xs font-extrabold text-playmu-sage-dark">
+              Baca Materi Kemuhammadiyahan:
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {GRADES.map((g) => (
+                <Link
+                  key={g.slug}
+                  href={`/materi/kemuhammadiyahan/${g.slug}`}
+                  className="inline-flex items-center justify-center rounded-xl border-2 border-playmu-sage/40 bg-white px-2.5 py-2 text-xs font-extrabold text-playmu-sage-dark shadow-2xs transition-all hover:border-playmu-sage-dark hover:bg-playmu-sage-dark hover:text-white"
+                >
+                  {g.label}
+                </Link>
+              ))}
+            </div>
           </div>
         </div>
       </div>
