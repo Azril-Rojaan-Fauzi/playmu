@@ -8,6 +8,7 @@ import { SunIcon } from "@/components/decorations/SunIcon";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { KemuhammadiyahanViiBab2 } from "@/components/materi/KemuhammadiyahanViiBab2";
 
 const VALID_GATES = {
   "al-islam": {
@@ -149,26 +150,30 @@ async function MateriPageContent({
           </div>
         </Card>
 
-        {/* Konten Materi (Siap diisi materi yang disiapkan) */}
-        <Card variant="white" className="border-playmu-cream-dark">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <BookOpen className="h-5 w-5 text-playmu-gold-dark" />
-              <span>Daftar Materi {gradeLabel}</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="rounded-2xl border-2 border-dashed border-playmu-navy/20 bg-playmu-cream/40 p-8 text-center space-y-2">
-              <p className="text-sm font-bold text-playmu-navy">
-                Halaman materi {gateInfo.badge} ({gradeLabel}) siap diisi.
-              </p>
-              <p className="text-xs text-playmu-navy/70">
-                Silakan kirimkan materi pembelajaran untuk {gateInfo.badge}{" "}
-                {gradeLabel} agar ditampilkan di halaman ini.
-              </p>
-            </div>
-          </CardContent>
-        </Card>
+        {/* Konten Materi */}
+        {gateKey === "kemuhammadiyahan" && gradeKey === "vii" ? (
+          <KemuhammadiyahanViiBab2 />
+        ) : (
+          <Card variant="white" className="border-playmu-cream-dark">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <BookOpen className="h-5 w-5 text-playmu-gold-dark" />
+                <span>Daftar Materi {gradeLabel}</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="rounded-2xl border-2 border-dashed border-playmu-navy/20 bg-playmu-cream/40 p-8 text-center space-y-2">
+                <p className="text-sm font-bold text-playmu-navy">
+                  Halaman materi {gateInfo.badge} ({gradeLabel}) siap diisi.
+                </p>
+                <p className="text-xs text-playmu-navy/70">
+                  Silakan kirimkan materi pembelajaran untuk {gateInfo.badge}{" "}
+                  {gradeLabel} agar ditampilkan di halaman ini.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </main>
     </div>
   );
