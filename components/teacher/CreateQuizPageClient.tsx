@@ -691,6 +691,32 @@ export default function CreateQuizPageClient({
                   />
                 </div>
               ))}
+
+              {/* Tombol Tambah Soal di bawah daftar soal agar tidak perlu scroll ke atas */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="sky"
+                  size="sm"
+                  onClick={() =>
+                    setQuestions((prev) => [...prev, createEmptyQuestion()])
+                  }
+                >
+                  <Plus className="h-4 w-4" />
+                  Tambah Soal
+                </Button>
+
+                {totalPoints !== 100 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={distributePointsEvenly}
+                  >
+                    Bagi Rata 100 (Saat ini: {totalPoints}/100)
+                  </Button>
+                )}
+              </div>
             </CardContent>
           </Card>
 
