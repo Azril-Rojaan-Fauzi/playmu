@@ -413,7 +413,7 @@ export function QuizBoardMap({
           onPointerLeave={stopDragging}
           onPointerCancel={stopDragging}
           className={cn(
-            "h-[380px] sm:h-[460px] overflow-auto overscroll-contain touch-pan-x touch-pan-y select-none",
+            "no-scrollbar h-[380px] sm:h-[460px] overflow-auto overscroll-contain touch-pan-x touch-pan-y select-none",
             isDraggingUI ? "cursor-grabbing" : "cursor-grab"
           )}
         >
